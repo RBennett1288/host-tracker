@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cookieOptions, forgetful, KEEP_COOKIE, supabaseKey, supabaseUrl } from "@/lib/supabase";
 
-// The hourly import (api/sync) has no sign-in: it carries its own token instead.
+// The hourly import (api/sync) and Gmail helper (api/mail) have no sign-in: they carry their own keys.
 // Runs before every page: keeps the sign-in fresh and sends signed-out visitors to sign in.
 export async function proxy(request: NextRequest) {
   if (!supabaseUrl || !supabaseKey) {
@@ -38,5 +38,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/sync$|_next/static|_next/image|manifest.webmanifest|.*\\.(?:png|ico)$).*)"],
+  matcher: ["/((?!api/sync$|api/mail$|_next/static|_next/image|manifest.webmanifest|.*\\.(?:png|ico)$).*)"],
 };

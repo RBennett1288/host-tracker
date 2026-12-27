@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { isDate, niceDate, todayAU } from "@/lib/dates";
 import { rowToStay, type BookingRow } from "@/lib/stays";
 import { requireUser } from "@/lib/supabase";
 import { runSync } from "@/lib/sync";
+import { gmailScript } from "@/lib/gmailScript";
 
 // Everything a host can tap on the dashboard and property pages. Row-level security
 // in the database decides what each person may touch; the checks here give clear messages.
@@ -145,6 +147,18 @@ export async function syncNow(): Promise<Result & { ok?: number; failed?: number
     console.error("syncNow failed", (e as Error).message);
     return { error: "We couldn't check your calendars just now." };
   }
+}
+
+/** A fresh key for the Gmail helper, wrapped in the script to paste. The key is shown this once. */
+export async function makeHelper(): Promise<Result & { script?: string }> {
+  const { supabase } = await requireUser();
+  const { data: key, error } = await supabase.rpc("mail_key");
+  if (error) {
+    console.error("mail_key failed", error.code, error.message);
+    return { error: "We couldn't make your helper just now. Try again in a minute." };
+  }
+  const h = await headers();
+  return { script: gmailScript(`${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`, key as string) };
 }
 
 // ---- laundry

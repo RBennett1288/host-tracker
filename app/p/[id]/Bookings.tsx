@@ -119,6 +119,7 @@ function Feeds({ home }: { home: Home }) {
         });
       }}>{busy ? "Checking…" : "🔄 Check now"}</button> {note && <span className="muted" role="status">{note}</span>}
       {problem}
+      {home.linked.includes("airbnb") && <p className="muted">Want guest names filled in for you? <a href="/gmail">Connect Gmail</a></p>}
     </div>
   );
 }

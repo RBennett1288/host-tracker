@@ -35,6 +35,15 @@ downloads each calendar and hands the stays to `sync_apply` in the database, whi
 matches them to existing bookings. The "Check now" button takes the same path.
 If the app's address changes, schedule the timer again with the new one.
 
+## Guest names from Gmail
+
+Airbnb's calendar has no guest names, so `/gmail` gives the host a small Google Apps Script to paste into their own Google account.
+
+- The script (`lib/gmailScript.ts`) has read-only Gmail access. Every hour it finds Airbnb's "Reservation confirmed - ... arrives ..." emails and posts their text to `/api/mail`.
+- `lib/airbnbMail.ts` picks out the name, guests, pets and payout. The email itself isn't stored.
+- The script's key is stored only as a hash. It can only fill blanks on that host's own Airbnb stays, matched by reservation code. If a stay's dates no longer match the email, the payout is left blank.
+- Making a new helper turns the old one off.
+
 ## Running it
 
 Copy `.env.example` to `.env.local`, fill it in, then `npm install` and `npm run dev`.
