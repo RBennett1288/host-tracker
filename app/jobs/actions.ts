@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/supabase";
@@ -27,8 +28,29 @@ export async function acceptInvite(invite: string): Promise<Result> {
 export async function setAvailability(clean: string, free: boolean | null): Promise<Result> {
   return call("set_availability", { clean, is_free: free }, "This job isn't open any more.");
 }
-export async function finishJob(clean: string): Promise<Result> {
-  return call("finish_job", { clean }, "This job isn't booked to you any more.");
+
+/** Adds one photo to a clean that isn't closed out yet. Storage security checks it's their job. */
+export async function addCleanPhoto(form: FormData): Promise<{ path: string } | { error: string }> {
+  const { supabase } = await requireUser();
+  const file = form.get("photo"), folder = String(form.get("folder"));
+  if (!(file instanceof File) || file.type !== "image/jpeg" || !/^[0-9a-f-]{36}\/[0-9a-f-]{36}$/.test(folder)) return { error: "One of the photos couldn't be read. Remove it and try again." };
+  const path = `${folder}/${randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from("clean-photos").upload(path, file, { contentType: "image/jpeg" });
+  if (error) {
+    console.error("addCleanPhoto failed", error.message);
+    return { error: "A photo didn't upload. Check your connection and tap Submit again." };
+  }
+  return { path };
+}
+
+export type CloseOutForm = { restock: string[]; damage: boolean; damageText: string; notes: string; photos: string[] };
+export async function closeJob(clean: string, f: CloseOutForm): Promise<Result> {
+  const lines = (x: unknown, max: number) => (Array.isArray(x) ? x.filter((t): t is string => typeof t === "string").slice(0, max) : []);
+  const words = (x: unknown) => (typeof x === "string" ? x.trim().slice(0, 1000) : "");
+  if (f.damage && !words(f.damageText)) return { error: "Say what's damaged and where." };
+  return call("close_job", {
+    clean, restock: lines(f.restock, 100), damage: f.damage === true, damage_text: words(f.damageText), notes: words(f.notes), photos: lines(f.photos, 10),
+  }, "This job can't be closed out any more. Ask your host.");
 }
 /** Used by the host's checklists too. No item means untick the whole list. */
 export async function tick(clean: string, item: string | null, list: "quick" | "deep", done: boolean): Promise<Result> {

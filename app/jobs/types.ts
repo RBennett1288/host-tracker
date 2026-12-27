@@ -6,12 +6,15 @@ export type Job = {
   checkin: string; checkout: string; hours: number;
   guests: number | null; dog: boolean;
   same: boolean; next_guests: number | null; next_dog: boolean;
-  mine: boolean; done: boolean; free: boolean | null; host: string;
+  mine: boolean; closed: boolean; free: boolean | null; host: string;
 };
 export type Invite = { id: string; name: string; host: string; properties: string[] };
 export type CleanerHome = { names: string[]; invites: Invite[]; jobs: Job[] };
 export type JobSheet = Job & {
   entry: string | null;
+  can_close: boolean;
+  folder: string; // where this clean's photos go
+  stock: string[]; // names on the restock list
   bins: { day: number | null; weekly: BinKind[] | null; alt: BinKind[] | null; altFirst: BinKind | "" | null; altDate: string };
   items: CheckItem[];
   ticks: string[];

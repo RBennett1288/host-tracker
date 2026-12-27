@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { todayAU } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase";
 import { signOut } from "../sign-in/actions";
 import { startHosting } from "./actions";
@@ -18,6 +19,7 @@ export default async function Page() {
   const { names, invites, jobs } = mine.data as CleanerHome;
   const booked = jobs.filter((j) => j.mine), open = jobs.filter((j) => !j.mine);
   const showHost = new Set(jobs.map((j) => j.host)).size > 1;
+  const today = todayAU();
   const hosting = !!ws.data?.setup_done_at;
 
   return (
@@ -36,13 +38,13 @@ export default async function Page() {
         <>
           <div className="pf-sec">
             <h3>✅ Your jobs ({booked.length})</h3>
-            {booked.map((j) => <JobRow key={j.id} job={j} showHost={showHost} />)}
+            {booked.map((j) => <JobRow key={j.id} job={j} showHost={showHost} today={today} />)}
             {!booked.length && <p className="muted" style={{ margin: 0 }}>No jobs booked yet.</p>}
           </div>
           <div className="pf-sec">
             <h3>📋 Open jobs ({open.length})</h3>
             <p className="muted" style={{ fontSize: 13, margin: "-4px 0 10px" }}>The next 3 weeks. Tap if you can do it. Your host picks who gets each job.</p>
-            {open.map((j) => <JobRow key={j.id} job={j} showHost={showHost} />)}
+            {open.map((j) => <JobRow key={j.id} job={j} showHost={showHost} today={today} />)}
             {!open.length && <p className="muted" style={{ margin: 0 }}>No open jobs right now.</p>}
           </div>
         </>

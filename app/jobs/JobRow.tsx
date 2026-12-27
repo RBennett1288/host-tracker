@@ -8,11 +8,12 @@ import { useSave } from "../useSave";
 import { acceptInvite, setAvailability } from "./actions";
 import type { Invite, Job } from "./types";
 
-export default function JobRow({ job, showHost }: { job: Job; showHost: boolean }) {
+export default function JobRow({ job, showHost, today }: { job: Job; showHost: boolean; today: string }) {
   const { run, problem } = useSave();
   const [free, setFree] = useOptimistic(job.free);
   const w = jobWindow({ checkin: job.checkin, checkout: job.checkout, cleanHours: job.hours }, job.same);
   const [day, ...date] = niceDate(job.date).split(" ");
+  const canClose = job.date <= today;
   const host = job.host || "Your host";
   const answer = (to: boolean) => run(() => { const next = free === to ? null : to; setFree(next); return setAvailability(job.id, next); });
   return (
@@ -29,8 +30,13 @@ export default function JobRow({ job, showHost }: { job: Job; showHost: boolean 
       </div>
       {job.mine ? (
         <>
-          <div className="jmine">{job.done ? "✅ Clean finished · thanks!" : "✅ You're booked for this clean"}</div>
-          {!job.done && <div className="jbtns ap-one"><Link href={`/jobs/${job.id}`}>📋 Open job and checklist</Link></div>}
+          <div className="jmine">{job.closed ? "✅ Closed out · thanks!" : "✅ You're booked for this clean"}</div>
+          {!job.closed && (
+            <div className={`jbtns${canClose ? "" : " ap-one"}`}>
+              <Link href={`/jobs/${job.id}`}>📋 Open job</Link>
+              {canClose && <Link className="on" href={`/jobs/${job.id}#close`}>Close out clean</Link>}
+            </div>
+          )}
         </>
       ) : (
         <>

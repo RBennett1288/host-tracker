@@ -4,6 +4,7 @@ import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, weekd
 import { loadBoard } from "@/lib/board";
 import { alertsFor, liveStays, monthCost, nextAfter, nextIn, noCleaner, paidInMonth, plural, stayingNow, whoText, wholeDollars } from "@/lib/stays";
 import AutoSync from "./AutoSync";
+import CloseoutCard from "./CloseoutCard";
 import Invites from "./Invites";
 import { JobCard } from "./JobCard";
 import { LaundryRow } from "./Laundry";
@@ -100,7 +101,8 @@ export default async function Home() {
 
       <div className="pf-sec">
         <h3>📝 Clean close-outs</h3>
-        <p className="muted" style={{ margin: 0, fontSize: 14 }}>When a cleaner finishes, their restock list, damage report and photos show up here.</p>
+        {homes.flatMap((home) => home.reports.map((r) => <CloseoutCard key={r.clean_id} report={r} place={home.name} />))}
+        {homes.every((home) => !home.reports.length) && <p className="muted" style={{ margin: 0, fontSize: 14 }}>When a cleaner finishes, their restock list, damage report and photos show up here.</p>}
       </div>
 
       {workspace.laundry_used && (

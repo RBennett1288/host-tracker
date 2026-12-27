@@ -10,7 +10,7 @@ const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 const day = (n) => addDays(todayAU(), n);
 const opts = { auth: { persistSession: false } };
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties", "bookings", "cleans",
-  "feeds", "laundry", "list_items", "access_codes", "stock_items", "clean_availability", "checklist_items", "clean_ticks"];
+  "feeds", "laundry", "list_items", "access_codes", "stock_items", "clean_availability", "checklist_items", "clean_ticks", "closeouts"];
 
 test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
   assert.match(TEST_URL, /127\.0\.0\.1|localhost/);
@@ -92,7 +92,7 @@ test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
     assert.equal((await ok(host.db.from("clean_availability").select("*"))).length, 0);
   });
 
-  await t.test("a booked job: sheet, way in on the day only, ticks, finishing", async () => {
+  await t.test("a booked job: sheet, way in on the day only, ticks", async () => {
     const sheet = (who, clean) => ok(who.db.rpc("job_sheet", { clean }));
     assert.equal(await sheet(jess, today.clean), null, "not theirs yet");
     await host.give(today.clean, 0); await host.give(soon.clean, 0); await host.give(far.clean, 1);
@@ -122,11 +122,47 @@ test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
     await tick(jess, today.clean, null, false, "quick");
     assert.equal((await sheet(jess, today.clean)).ticks.length, 0);
 
-    const finish = (who, clean) => ok(who.db.rpc("finish_job", { clean }));
-    assert.equal(await finish(jess, soon.clean), false, "not before the day");
-    assert.equal(await finish(tia, today.clean), false);
-    assert.equal(await finish(jess, today.clean), true);
+  });
+
+  await t.test("closing out: files the report, marks items low, and only the host sees it", async () => {
+    const own = { workspace_id: host.ws, property_id: host.one };
+    await ok(host.db.from("stock_items").insert([{ ...own, name: "Bin liners", low: 2, have: 9 }, { ...own, name: "Soap", low: 1, have: 0 }, { ...own, name: "Paper towel", low: 1, have: 6 }]).select());
+    const sheet = await ok(jess.db.rpc("job_sheet", { clean: today.clean }));
+    assert.deepEqual([sheet.stock, sheet.can_close], [["Bin liners", "Soap", "Paper towel"], true]);
+
+    const jpg = Buffer.from("x"), put = (who, path) => who.db.storage.from("clean-photos").upload(path, jpg, { contentType: "image/jpeg" });
+    const path = `${sheet.folder}/${randomUUID()}.jpg`;
+    assert.ifError((await put(jess, path)).error);
+    assert.ok((await put(tia, `${sheet.folder}/${randomUUID()}.jpg`)).error, "not Tia's job");
+    assert.ok((await put(jess, `${host.ws}/${soon.clean}/${randomUUID()}.jpg`)).error, "not until the day");
+    assert.ok((await put(jess, `${other.ws}/${today.clean}/${randomUUID()}.jpg`)).error, "wrong workspace");
+    assert.ok((await put(jess, `${sheet.folder}/../x.jpg`)).error);
+    assert.ok((await put(jess, `${host.ws}/${randomUUID()}.jpg`)).error);
+
+    const close = (who, clean, more = {}) => who.db.rpc("close_job", { clean, restock: ["bin liners", " Sponges ", "sponges", "", "Soap"], damage: true, damage_text: "Cracked tile in the ensuite", notes: "Left the spare key", photos: [], ...more });
+    assert.equal(await ok(close(jess, soon.clean)), false, "not before the day");
+    assert.equal(await ok(close(tia, today.clean)), false);
+    assert.equal(await ok(close(zoe, today.clean)), false);
+    assert.ok((await close(jess, today.clean, { photos: [`${sheet.folder}/${randomUUID()}.jpg`] })).error, "made-up photo");
+    assert.equal((await ok(host.db.from("closeouts").select("*"))).length, 0);
+
+    assert.equal(await ok(close(jess, today.clean, { photos: [path] })), true);
+    assert.equal(await ok(close(jess, today.clean, { restock: ["Paper towel"] })), true, "sent twice is fine");
+    const [r, ...rest] = await ok(host.db.from("closeouts").select("*"));
+    assert.equal(rest.length, 0);
+    assert.deepEqual([r.cleaner_name, r.restock, r.damage, r.damage_text, r.notes, r.photos], ["Jess", ["bin liners", "Sponges", "Soap"], true, "Cracked tile in the ensuite", "Left the spare key", [path]]);
+    const stock = Object.fromEntries((await ok(host.db.from("stock_items").select("name, have, low").eq("property_id", host.one))).map((x) => [x.name, [x.have, x.low]]));
+    assert.deepEqual(stock, { "Bin liners": [2, 2], Soap: [0, 1], "Paper towel": [6, 1], Sponges: [1, 1] });
     assert.ok((await ok(host.db.from("cleans").select("done_at").eq("id", today.clean).single())).done_at);
+    assert.ok((await home(jess)).jobs.find((j) => j.id === today.clean).closed);
+
+    assert.ok((await put(jess, `${sheet.folder}/${randomUUID()}.jpg`)).error, "closed means closed");
+    const see = (who) => who.db.storage.from("clean-photos").createSignedUrl(path, 60);
+    assert.ifError((await see(host)).error);
+    for (const who of [jess, tia, other]) assert.ok((await see(who)).error);
+    for (const who of [jess, other]) assert.equal((await who.db.from("closeouts").select("*")).data?.length ?? 0, 0);
+    assert.ok((await host.db.from("closeouts").update({ damage_text: "x" }).eq("clean_id", today.clean).select()).error, "a report can't be reworded");
+    assert.equal((await ok(host.db.from("closeouts").update({ acked_at: new Date().toISOString() }).eq("clean_id", today.clean).select())).length, 1);
   });
 
   await t.test("saving setup keeps jobs; taking a property away hands them back", async () => {
@@ -153,7 +189,7 @@ test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
   await t.test("signed-out visitors can't call any of it", async () => {
     const anon = createClient(TEST_URL, TEST_KEY, opts);
     for (const [fn, args] of [["is_cleaner"], ["cleaner_home"], ["accept_invite", { invite: randomUUID() }], ["job_sheet", { clean: soon.clean }],
-      ["finish_job", { clean: soon.clean }], ["set_availability", { clean: soon.clean, is_free: true }], ["tick", { clean: soon.clean, item: null, list: "quick", done: false }]])
+      ["close_job", { clean: soon.clean, restock: [], damage: false, damage_text: "", notes: "", photos: [] }], ["set_availability", { clean: soon.clean, is_free: true }], ["tick", { clean: soon.clean, item: null, list: "quick", done: false }]])
       assert.ok((await anon.rpc(fn, args)).error, fn);
   });
 });

@@ -145,6 +145,12 @@ export async function saveHostName(name: string): Promise<Result> {
   return finish("saveHostName", await supabase.from("workspaces").update({ host_name: text(name, 80) }).eq("id", ws).select("id"));
 }
 
+export async function ackCloseout(cleanId: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(cleanId)) return { error: FAILED };
+  return finish("ackCloseout", await supabase.from("closeouts").update({ acked_at: new Date().toISOString() }).eq("clean_id", cleanId).select("clean_id"));
+}
+
 // ---- calendars
 
 export async function syncNow(): Promise<Result & { ok?: number; failed?: number }> {

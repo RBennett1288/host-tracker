@@ -23,7 +23,7 @@ Supabase (Sydney) for the database, email-code sign-in and photos.
   `NEXT_PUBLIC_` variable.
 
 - Cleaners can't read any table. They only get what the functions in
-  `0005_cleaners.sql` return: no guest names, booking dates, prices or notes.
+  `0005_cleaners.sql` and `0006_closeouts.sql` return: no guest names, booking dates, prices or notes.
 - Calendar links are secret. Never log them, and only fetch from the sites listed
   in `lib/ical.ts`.
 
@@ -36,6 +36,8 @@ off at once, and taking a property off them hands back its coming cleans.
 
 - `app/jobs`: the cleaner's job board and job page. `app/Checklists.tsx`: lists shared with the host.
 - Getting-in details are only returned on the day of a clean booked to that cleaner.
+- Closing out (`close_job`) files a report, finishes the clean and marks the ticked items low on
+  the restock list. Photos go in the private `clean-photos` bucket, which only the host can open.
 - Each property starts with standard checklists (`start_checklists`). Ticks belong to one clean.
 
 ## Calendar imports

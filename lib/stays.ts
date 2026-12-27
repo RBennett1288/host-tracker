@@ -18,7 +18,7 @@ export type BookingRow = {
   acked_at: string | null;
   cancelled_at: string | null;
   hidden: boolean;
-  cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; clean_availability?: { cleaner_id: string; free: boolean }[] }>;
+  cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; clean_availability?: { cleaner_id: string; free: boolean }[]; closeouts?: One<{ cleaner_name: string; damage: boolean }> }>;
 };
 
 export type Stay = {
@@ -43,6 +43,8 @@ export type Stay = {
   cleanerId: string | null;
   cleaned: boolean;
   cleanId: string;
+  closedBy: string; // the cleaner who sent a close-out, or ""
+  damage: boolean;
   free: Record<string, boolean>; // what each cleaner answered, if they have
 };
 
@@ -71,6 +73,8 @@ export function rowToStay(r: BookingRow): Stay {
     cleanerId: clean?.cleaner_id ?? null,
     cleaned: !!clean?.done_at,
     cleanId: clean?.id ?? "",
+    closedBy: one(clean?.closeouts ?? null)?.cleaner_name ?? "",
+    damage: !!one(clean?.closeouts ?? null)?.damage,
     free: Object.fromEntries((clean?.clean_availability ?? []).map((a) => [a.cleaner_id, a.free])),
   };
 }
@@ -114,11 +118,18 @@ export const paidInMonth = (stays: Stay[], month: string) =>
 export type FeedRow = { property_id: string; platform: Platform; checked_at: string | null; ok_at: string | null; error: string; broken: boolean };
 export const FEED_LABEL = Object.fromEntries(PLATFORMS.map((p) => [p.key, p.label])) as Record<Platform, string>;
 
+/** A cleaner's close-out. */
+export type Report = {
+  clean_id: string; property_id: string; cleaner_name: string; clean_date: string; restock: string[];
+  damage: boolean; damage_text: string; notes: string; photos: string[]; acked_at: string | null;
+};
+
 export type Alert = { key: string; icon: string; title: string; text: string; tab: "today" | "bookings" | "clean" | "house" };
 
 /** The "Needs attention" list for one property. */
 export function alertsFor(o: {
   name: string; times: Times; stays: Stay[]; feeds: FeedRow[]; outOfStock: string[]; today: string; warningDays: number;
+  reports?: Report[];
 }): Alert[] {
   const live = liveStays(o.stays), list: Alert[] = [];
   const add = (a: Alert) => list.push(a);
@@ -139,6 +150,9 @@ export function alertsFor(o: {
   }
   for (const s of o.stays) {
     if (s.cancelled && !s.hidden && s.isNew && s.checkout >= o.today) add({ key: `z${s.id}`, icon: "❌", title: "Booking cancelled", text: ` at ${o.name}: ${s.name}, ${niceDate(s.checkin)}`, tab: "today" });
+  }
+  for (const r of o.reports ?? []) {
+    if (r.damage && !r.acked_at) add({ key: `d${r.clean_id}`, icon: "🔨", title: "Damage reported", text: ` at ${o.name} · ${niceDate(r.clean_date)}: ${r.damage_text}`, tab: "clean" });
   }
   for (const f of o.feeds) {
     if (f.broken) add({ key: `f${f.platform}`, icon: "📅", title: `${FEED_LABEL[f.platform]} calendar`, text: ` for ${o.name}: ${f.error}`, tab: "bookings" });

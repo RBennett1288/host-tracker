@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { addDays, formatTime, minutesAU, todayAU } from "./dates";
 import { one, PLATFORMS } from "./setup";
-import { rowToStay, type BookingRow, type FeedRow, type Stay } from "./stays";
+import { rowToStay, type BookingRow, type FeedRow, type Report, type Stay } from "./stays";
 import { loadWorkspace } from "./workspace";
 
 export type Laundry = {
@@ -19,19 +19,23 @@ export async function loadBoard(propertyId?: string) {
   const today = todayAU();
 
   const only = <T extends { eq(column: string, value: string): T }>(q: T) => (propertyId ? q.eq("property_id", propertyId) : q);
-  let bookings = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free))").eq("workspace_id", workspace.id));
+  let bookings = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free), closeouts(cleaner_name, damage))").eq("workspace_id", workspace.id));
   // The dashboard only needs current stays and what was paid this month.
   if (!propertyId) bookings = bookings.or(`checkout.gte.${addDays(today, -8)},paid_on.gte.${today.slice(0, 7)}-01`);
   let laundry = only(supabase.from("laundry").select("*").eq("workspace_id", workspace.id));
   if (!propertyId) laundry = laundry.or(`status.neq.back,sent_on.gte.${today.slice(0, 7)}-01`);
 
-  const [b, f, l, s] = await Promise.all([
+  let reports = only(supabase.from("closeouts").select("*").eq("workspace_id", workspace.id));
+  if (!propertyId) reports = reports.is("acked_at", null);
+
+  const [b, f, l, s, r] = await Promise.all([
     bookings.order("checkin", { ascending: false }).limit(1000),
     only(supabase.from("feeds").select("*").eq("workspace_id", workspace.id)),
     laundry.order("sent_on", { ascending: false }).limit(300),
     only(supabase.from("stock_items").select("*").eq("workspace_id", workspace.id)).order("created_at"),
+    reports.order("clean_date", { ascending: false }).limit(50),
   ]);
-  for (const r of [b, f, l, s]) if (r.error) throw new Error("Could not load: " + r.error.message);
+  for (const x of [b, f, l, s, r]) if (x.error) throw new Error("Could not load: " + x.error.message);
 
   const stays = (b.data as BookingRow[]).map(rowToStay);
   // One missed check sorts itself out within the hour, so only raise it after three.
@@ -61,6 +65,7 @@ export async function loadBoard(propertyId?: string) {
       stays: stays.filter((x) => x.propertyId === p.id),
       feeds: feeds.filter((x) => x.property_id === p.id && linked.includes(x.platform)),
       stock: stock.filter((x) => x.property_id === p.id),
+      reports: (r.data as Report[]).filter((x) => x.property_id === p.id),
     };
   });
 

@@ -8,7 +8,7 @@ import { daysBetween, fromMinutes, niceDate, todayAU, whenText } from "@/lib/dat
 import { jobWindow, plural } from "@/lib/stays";
 import { requireUser } from "@/lib/supabase";
 import type { JobSheet } from "../types";
-import Finish from "./Finish";
+import CloseOut from "./CloseOut";
 
 export const metadata: Metadata = { title: "Your job · Host Tracker" };
 
@@ -42,11 +42,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <div><strong>BIN NIGHT: put the bins out!</strong><br />{bin.bins.map((k) => BINS[k].label).join(" + ")} out on the roadside that night.</div>
           </div>
         )}
-        {job.done ? <p style={{ margin: "12px 0 0" }}><strong>✅ Clean finished · thanks!</strong></p>
-          : away <= 0 ? <Finish id={job.id} />
-          : <p className="muted" style={{ margin: "12px 0 0" }}>You can mark this clean finished on the day.</p>}
+        {job.closed ? <p style={{ margin: "12px 0 0" }}><strong>✅ Closed out · thanks!</strong></p>
+          : away > 0 ? <p className="muted" style={{ margin: "12px 0 0" }}>You can close out this clean on the day.</p>
+          : job.can_close && <a href="#close" className="filebtn ap-go">Close out clean</a>}
       </div></div>
       <Checklists key={job.id} cleanId={job.id} items={job.items} ticks={job.ticks} />
+      {job.can_close && <CloseOut id={job.id} folder={job.folder} property={job.property} host={job.host || "your host"} stock={job.stock} />}
     </>
   );
 }

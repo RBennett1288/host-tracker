@@ -87,3 +87,17 @@ html{scroll-padding:64px 0 96px}
 .ap-invite{margin:0 auto 14px}
 .ap-back{display:inline-block;margin:0 0 10px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--accent);text-decoration:none}
 .ap-pair{display:flex;gap:8px;margin-top:10px}
+/* close-outs */
+#close{scroll-margin-top:12px}
+.ap-close{margin:0;border:0;padding:0}
+.coform.ap-close input[type=text],.coform.ap-close textarea{font-size:16px}
+.co-chk label{min-height:32px}
+.ap-file{position:absolute;opacity:0;width:1px;height:1px}
+.co-photo{position:relative}
+.co-photo:focus-within{outline:2px solid var(--accent)}
+.co-thumbs a{display:block;line-height:0}
+.ap-thumb{position:relative;padding:0;background:none;border-radius:8px;line-height:0}
+.ap-thumb span{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:22px}
+.ap-wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.rep .ghost{align-self:flex-start}
+#cleanAlert a.ap-go{display:block;text-align:center;text-decoration:none}

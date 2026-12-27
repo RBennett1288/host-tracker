@@ -3,6 +3,7 @@
 import { finishClean } from "@/app/actions";
 import BinIcon from "@/app/BinIcon";
 import Checklists from "@/app/Checklists";
+import CloseoutCard from "@/app/CloseoutCard";
 import { WhoPick } from "@/app/JobCard";
 import { LaundrySection } from "@/app/Laundry";
 import { useSave } from "@/app/useSave";
@@ -61,6 +62,19 @@ export default function Cleaning({ home, today, cleaners, bin, laundry, items, t
       )}
 
       {laundry && <LaundrySection propertyId={home.id} today={today} {...laundry} />}
+
+      {home.reports.length > 0 && (
+        <section>
+          <h2>Clean close-outs</h2>
+          {home.reports.slice(0, 3).map((r) => <CloseoutCard key={r.clean_id} report={r} />)}
+          {home.reports.length > 3 && (
+            <details className="card fold">
+              <summary><span>Earlier close-outs</span><b className="muted">{home.reports.length - 3}</b></summary>
+              {home.reports.slice(3).map((r) => <CloseoutCard key={r.clean_id} report={r} />)}
+            </details>
+          )}
+        </section>
+      )}
 
       <Checklists key={stay?.cleanId} propertyId={home.id} cleanId={stay?.cleanId ?? ""} items={items} ticks={ticks.filter((t) => t.clean_id === stay?.cleanId).map((t) => t.item_id)} />
     </>

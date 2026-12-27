@@ -51,7 +51,7 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
         </div>
         <span className={`who${name ? "" : " bad"}`}>{name || "Unassigned"}</span>
       </div>
-      {stay.cleaned ? <div className="jdone">✅ Clean finished</div> : (
+      {stay.closedBy ? <div className="jdone">📋 Closed out by {stay.closedBy}{stay.damage && <> · <b className="bad">damage reported</b></>}</div> : stay.cleaned ? <div className="jdone">✅ Clean finished</div> : (
         <div className="jchips">
           {(selfClean || who.host) && chip("me", "You", who.host, null, () => pick({ ...who, host: !who.host }))}
           {options(stay, home.team, cleaners).map((c) => chip(c.id, c.name, who.cleaner === c.id, stay.free[c.id], () => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })))}
