@@ -54,6 +54,7 @@ export default function Bookings({ home, today, minutes, cleaners, opened }: Pic
           </div>
         </div>
         <Feeds home={home} />
+        <p className="ap-feeds"><a href="/calendars" className="ap-link">Block these dates on your other booking sites</a></p>
       </section>
       <section>
         <h2>Upcoming stays</h2>

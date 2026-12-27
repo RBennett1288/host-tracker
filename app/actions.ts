@@ -49,6 +49,18 @@ function finish(what: string, { error, data }: Outcome): Result {
   return {};
 }
 
+// ---- calendar links going out
+
+/** Swaps in a fresh link, so the old one stops working. The database makes the key. */
+export async function newCalendarLink(home: string, site: string, on: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (on !== ws) return { error: MOVED };
+  if (!isId(home) || !["airbnb", "booking", "stayz", "other"].includes(site)) return { error: FAILED };
+  const old = await supabase.from("calendar_links").delete().eq("workspace_id", ws).eq("property_id", home).eq("platform", site);
+  if (old.error) return finish("newCalendarLink", old);
+  return finish("newCalendarLink", await supabase.from("calendar_links").insert({ workspace_id: ws, property_id: home, platform: site }).select("platform"));
+}
+
 // ---- bookings
 
 export type BookingForm = {

@@ -1,4 +1,5 @@
 import { dayNumber } from "./dates.ts";
+import { isOurs } from "./outgoing.ts";
 import type { Platform } from "./setup.ts";
 
 // Reads the calendar (iCal) links that Airbnb, Booking.com and Stayz give hosts.
@@ -78,6 +79,7 @@ function toStay(e: Record<string, string>, platform: Platform, zone: string): Ca
   const about = unescape(e.DESCRIPTION ?? "");
   const stay = { uid: (e.UID ?? "").trim().slice(0, 300), ref: "", name: "", checkin, checkout, maybe: false };
 
+  if (isOurs(stay.uid, title)) return null;
   if (platform === "airbnb") {
     // "Reserved" is a guest. "Airbnb (Not available)" is a date the host blocked.
     if (/not available|blocked|unavailable/i.test(title)) return null;

@@ -64,6 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
         </div>
       </div>
       <p className="key"><i className="airbnb" />Airbnb<i className="booking" />Booking.com<i className="stayz" />Stayz<i className="manual" />Added by you</p>
+      <p><Link href="/calendars" className="ap-link">Block these dates on your other booking sites</Link></p>
 
       {months.map(([m, list]) => (
         <section key={m}>

@@ -82,3 +82,11 @@ Airbnb's calendar has no guest names, so `/gmail` gives the host a small Google 
 Copy `.env.example` to `.env.local`, fill it in, then `npm install` and `npm run dev`.
 `npm test` runs the checks; the privacy test also needs a local Supabase (see
 `tests/privacy.test.mjs`).
+
+## Calendar links going out
+
+`/calendars` gives each home a private link per booking site (`calendar_links`, made by the database).
+`/calendar/<key>.ics` needs no sign-in; the key opens one home's taken dates and nothing else (`calendar_feed`).
+A site's own stays are left out of its link, and hidden or cancelled stays are left out of all of them.
+If a site sends our own blocks back, `lib/ical.ts` ignores them. If the database can't be reached the route
+answers 503, never an empty calendar, because that would open up taken dates.

@@ -45,6 +45,7 @@ export default async function Page() {
             <div className="card rows">
               {row("/setup", "Homes, photos and bookings", "Times, bins, listing and calendar links")}
               {ready && row("/cleaning", "Cleaners", cleaners.length ? cleaners.map((c) => c.name).join(", ") : "None yet")}
+              {ready && row("/calendars", "Calendar links", "Block dates on your other booking sites")}
               {ready && row("/gmail", "Guest names from Gmail", "Fills in Airbnb names and payouts")}
               {alsoCleans && row("/jobs", "Your cleaning jobs", "For places you clean for someone else")}
             </div>
