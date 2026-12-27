@@ -1,0 +1,181 @@
+import { addDays, daysBetween, niceDate, toMinutes } from "./dates.ts";
+import { one, PLATFORMS, type One, type Platform } from "./setup.ts";
+
+// Everything the pages work out from the list of bookings.
+
+export type BookingRow = {
+  id: string;
+  property_id: string;
+  source: "manual" | Platform;
+  guest_name: string;
+  checkin: string;
+  checkout: string;
+  guests: number | null;
+  payout: number | null;
+  paid_on: string | null;
+  dog: boolean;
+  notes: string;
+  acked_at: string | null;
+  cancelled_at: string | null;
+  hidden: boolean;
+  cleans: One<{ host_cleans: boolean; cleaner_id: string | null; done_at: string | null }>;
+};
+
+export type Stay = {
+  id: string;
+  propertyId: string;
+  source: "manual" | Platform;
+  from: string; // "Airbnb", or "" when typed in
+  name: string; // what to call them
+  typedName: string;
+  checkin: string;
+  checkout: string;
+  nights: number;
+  guests: number | null;
+  payout: number | null;
+  paidOn: string | null;
+  dog: boolean;
+  notes: string;
+  isNew: boolean; // not yet ticked "Got it"
+  cancelled: boolean;
+  hidden: boolean;
+  hostCleans: boolean;
+  cleanerId: string | null;
+  cleaned: boolean;
+};
+
+export function rowToStay(r: BookingRow): Stay {
+  const clean = one(r.cleans);
+  const from = PLATFORMS.find((p) => p.key === r.source)?.label ?? "";
+  return {
+    id: r.id,
+    propertyId: r.property_id,
+    source: r.source,
+    from,
+    name: r.guest_name || (from ? `${from} guest` : "Guest"),
+    typedName: r.guest_name,
+    checkin: r.checkin,
+    checkout: r.checkout,
+    nights: daysBetween(r.checkin, r.checkout),
+    guests: r.guests,
+    payout: r.payout == null ? null : Number(r.payout),
+    paidOn: r.paid_on,
+    dog: r.dog,
+    notes: r.notes,
+    isNew: !r.acked_at,
+    cancelled: !!r.cancelled_at,
+    hidden: r.hidden,
+    hostCleans: !!clean?.host_cleans,
+    cleanerId: clean?.cleaner_id ?? null,
+    cleaned: !!clean?.done_at,
+  };
+}
+
+/** Real stays only, in order. */
+export const liveStays = (stays: Stay[]) =>
+  stays.filter((s) => !s.cancelled && !s.hidden).sort((a, b) => a.checkin.localeCompare(b.checkin) || a.checkout.localeCompare(b.checkout));
+
+export const stayingNow = (live: Stay[], today: string) => live.find((s) => s.checkin <= today && s.checkout > today);
+export const nextIn = (live: Stay[], today: string) => live.find((s) => s.checkin >= today && s !== stayingNow(live, today));
+export const nextAfter = (live: Stay[], stay: Stay) => live.find((s) => s.id !== stay.id && s.checkin >= stay.checkout);
+export const noCleaner = (s: Stay) => !s.hostCleans && !s.cleanerId && !s.cleaned;
+
+/** The clean to deal with first: one left unfinished this past week, or the next check-out. */
+export const nextClean = (live: Stay[], today: string) =>
+  [...live].sort((a, b) => a.checkout.localeCompare(b.checkout)).find((s) => !s.cleaned && daysBetween(today, s.checkout) >= -7);
+
+export type Times = { checkin: string; checkout: string; cleanHours: number }; // "15:00:00", "10:00:00", 3
+
+/** The hours a cleaner has between one guest leaving and the next arriving. */
+export function cleanWindow(t: Times, stay: Stay, next: Stay | undefined) {
+  const out = toMinutes(t.checkout), arrive = toMinutes(t.checkin);
+  const same = next?.checkin === stay.checkout;
+  const gap = Math.max(0, arrive - out) / 60;
+  return { out, end: same ? arrive : out + t.cleanHours * 60, same, gap, tight: same && gap < t.cleanHours };
+}
+
+/** Pairs of stays that share a night. */
+export function clashes(live: Stay[]): [Stay, Stay][] {
+  const found: [Stay, Stay][] = [];
+  live.forEach((a, i) => live.slice(i + 1).forEach((b) => { if (b.checkin < a.checkout) found.push([a, b]); }));
+  return found;
+}
+
+// Airbnb sends the money about a day after check-in.
+export const payoutDate = (s: Stay) => addDays(s.checkin, 1);
+export const earns = (s: Stay) => !s.hidden && (!s.cancelled || !!s.paidOn) && !!s.payout;
+export const paidInMonth = (stays: Stay[], month: string) =>
+  stays.reduce((sum, s) => sum + (earns(s) && s.paidOn?.startsWith(month) ? s.payout! : 0), 0);
+
+export type FeedRow = { property_id: string; platform: Platform; checked_at: string | null; ok_at: string | null; error: string; broken: boolean };
+export const FEED_LABEL = Object.fromEntries(PLATFORMS.map((p) => [p.key, p.label])) as Record<Platform, string>;
+
+export type Alert = { key: string; icon: string; title: string; text: string; tab: "today" | "bookings" | "clean" | "house" };
+
+/** The "Needs attention" list for one property. */
+export function alertsFor(o: {
+  name: string; times: Times; stays: Stay[]; feeds: FeedRow[]; outOfStock: string[]; today: string; warningDays: number;
+}): Alert[] {
+  const live = liveStays(o.stays), list: Alert[] = [];
+  const add = (a: Alert) => list.push(a);
+  for (const [a, b] of clashes(live)) {
+    if (b.checkout < o.today) continue;
+    add({ key: `x${a.id}${b.id}`, icon: "🚨", title: "Double booking", text: ` at ${o.name}: ${a.name} (${niceDate(a.checkin)}) and ${b.name} (${niceDate(b.checkin)}) overlap`, tab: "bookings" });
+  }
+  for (const s of live) {
+    const away = daysBetween(o.today, s.checkout);
+    if (away >= 0 && away < o.warningDays && noCleaner(s)) {
+      add({ key: `c${s.id}`, icon: "🧹", title: "No cleaner", text: ` for ${o.name} · ${niceDate(s.checkout)}, ${away ? `${away} day${away === 1 ? "" : "s"} away` : "today"} (${s.name} checks out)`, tab: "clean" });
+    }
+    if (away >= 0 && away < Math.max(14, o.warningDays) && !s.cleaned) {
+      const w = cleanWindow(o.times, s, nextAfter(live, s));
+      if (w.tight) add({ key: `t${s.id}`, icon: "⏱️", title: "Tight changeover", text: ` at ${o.name} · ${niceDate(s.checkout)}: only ${w.gap}h between guests, a clean takes ${o.times.cleanHours}h`, tab: "clean" });
+    }
+    if (s.isNew && s.checkout >= o.today) add({ key: `n${s.id}`, icon: "🆕", title: "New booking", text: ` at ${o.name}: ${s.name}, ${niceDate(s.checkin)}`, tab: "today" });
+  }
+  for (const s of o.stays) {
+    if (s.cancelled && !s.hidden && s.isNew && s.checkout >= o.today) add({ key: `z${s.id}`, icon: "❌", title: "Booking cancelled", text: ` at ${o.name}: ${s.name}, ${niceDate(s.checkin)}`, tab: "today" });
+  }
+  for (const f of o.feeds) {
+    if (f.broken) add({ key: `f${f.platform}`, icon: "📅", title: `${FEED_LABEL[f.platform]} calendar`, text: ` for ${o.name}: ${f.error}`, tab: "bookings" });
+  }
+  if (o.outOfStock.length) add({ key: "s", icon: "🛒", title: "Out of stock", text: ` at ${o.name}: ${o.outOfStock.join(", ")}`, tab: "house" });
+  return list;
+}
+
+export const dollars = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const wholeDollars = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Paid and expected payouts, grouped by month for the Money tab. */
+export function payouts(stays: Stay[], today: string) {
+  const all = stays.filter(earns);
+  const paid = all.filter((s) => s.paidOn).sort((a, b) => b.paidOn!.localeCompare(a.paidOn!));
+  const expected = all.filter((s) => !s.paidOn).sort((a, b) => a.checkin.localeCompare(b.checkin));
+  const months = new Map<string, Stay[]>();
+  for (const s of expected) {
+    // Overdue ones stay in this month's list until they're ticked off.
+    const month = [payoutDate(s).slice(0, 7), today.slice(0, 7)].sort()[1];
+    months.set(month, [...(months.get(month) ?? []), s]);
+  }
+  const sum = (list: Stay[]) => list.reduce((t, s) => t + s.payout!, 0);
+  return { paid, expected, months: [...months].sort(([a], [b]) => a.localeCompare(b)), paidTotal: sum(paid), expectedTotal: sum(expected) };
+}
+
+/** The next time a monthly bill falls due. A 31st becomes the last day of a short month. */
+export function nextDue(day: number, today: string): string {
+  const [y, m] = today.split("-").map(Number);
+  for (const add of [0, 1]) {
+    const last = new Date(Date.UTC(y, m + add, 0)).getUTCDate();
+    const due = new Date(Date.UTC(y, m - 1 + add, Math.min(day, last))).toISOString().slice(0, 10);
+    if (due >= today) return due;
+  }
+  return today;
+}
+
+export const whoText = (s: Stay, cleaners: { id: string; name: string }[]) =>
+  [s.hostCleans && "You", cleaners.find((c) => c.id === s.cleanerId)?.name].filter(Boolean).join(" + ");
+
+/** What laundry sent this month comes to. */
+export const monthCost = (rows: { sent_on: string; cost: number | null }[], today: string) =>
+  rows.reduce((sum, x) => sum + (x.sent_on.startsWith(today.slice(0, 7)) ? (x.cost ?? 0) : 0), 0);

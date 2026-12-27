@@ -1,0 +1,227 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { isDate, niceDate, todayAU } from "@/lib/dates";
+import { rowToStay, type BookingRow } from "@/lib/stays";
+import { requireUser } from "@/lib/supabase";
+import { runSync } from "@/lib/sync";
+
+// Everything a host can tap on the dashboard and property pages. Row-level security
+// in the database decides what each person may touch; the checks here give clear messages.
+
+export type Result = { error?: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FAILED = "That didn't save. Check your connection and try again.";
+const isId = (x: unknown): x is string => typeof x === "string" && UUID.test(x);
+const text = (x: unknown, max: number) => (typeof x === "string" ? x.trim().slice(0, max) : "");
+/** A typed number, null when left blank, undefined when it isn't one. */
+function number(x: unknown, max: number, whole = false, min = 0): number | null | undefined {
+  const t = text(x, 20);
+  if (!t) return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= min && n <= max && (!whole || Number.isInteger(n)) ? n : undefined;
+}
+
+async function mine() {
+  const { supabase, userId } = await requireUser();
+  const { data } = await supabase.from("workspaces").select("id").eq("owner_id", userId).maybeSingle();
+  return { supabase, ws: data?.id as string };
+}
+
+type Outcome = { error: { code: string; message: string } | null; data?: unknown[] | null };
+/** Every write asks for its rows back, so "nothing matched" counts as a failure too. */
+function finish(what: string, { error, data }: Outcome): Result {
+  if (error || !data?.length) {
+    console.error(what, "failed", error?.code, error?.message ?? "no row");
+    return { error: FAILED };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+// ---- bookings
+
+export type BookingForm = {
+  id?: string; propertyId: string; name: string; checkin: string; checkout: string;
+  guests: string; payout: string; dog: boolean; notes: string; host: boolean; cleanerId: string;
+};
+
+export async function saveBooking(f: BookingForm): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(f.propertyId) || (f.id && !isId(f.id))) return { error: FAILED };
+  const guests = number(f.guests, 99, true, 1), payout = number(f.payout, 9999999);
+  if (guests === undefined) return { error: "Check the number of guests." };
+  if (payout === undefined) return { error: "Check the payout amount." };
+  const details = { guest_name: text(f.name, 120), guests, payout, dog: f.dog === true, notes: text(f.notes, 2000) };
+
+  let source = "manual";
+  if (f.id) {
+    const old = await supabase.from("bookings").select("source").eq("id", f.id).maybeSingle();
+    if (!old.data) return { error: FAILED };
+    source = old.data.source;
+  }
+  // Imported stays get their dates from the calendar, so only the extras can change.
+  if (source !== "manual") {
+    return finish("saveBooking", await supabase.from("bookings").update(details).eq("id", f.id!).select("id"));
+  }
+
+  if (!details.guest_name) return { error: "Add the guest's name." };
+  if (!isDate(f.checkin) || !isDate(f.checkout)) return { error: "Pick the check-in and check-out dates." };
+  if (f.checkout <= f.checkin) return { error: "Check-out needs to be after check-in." };
+  if (Date.parse(f.checkout) - Date.parse(f.checkin) > 400 * 864e5) return { error: "That stay is too long. Check the dates." };
+  let clash = supabase.from("bookings").select("*").eq("property_id", f.propertyId).is("cancelled_at", null).eq("hidden", false)
+    .lt("checkin", f.checkout).gt("checkout", f.checkin);
+  if (f.id) clash = clash.neq("id", f.id);
+  const other = (await clash.limit(1)).data?.[0] as BookingRow | undefined;
+  if (other) {
+    const s = rowToStay({ ...other, cleans: null });
+    return { error: `Those dates clash with ${s.name}, ${niceDate(s.checkin)} to ${niceDate(s.checkout)}. If it's the same guest, open that booking and edit it.` };
+  }
+
+  const row = { ...details, checkin: f.checkin, checkout: f.checkout };
+  if (f.id) return finish("saveBooking", await supabase.from("bookings").update(row).eq("id", f.id).select("id"));
+  const made = await supabase.from("bookings")
+    .insert({ ...row, workspace_id: ws, property_id: f.propertyId, acked_at: new Date().toISOString() }).select("id");
+  if (!made.error && made.data[0] && (f.host || f.cleanerId)) {
+    const who = await setCleaner(made.data[0].id, f.host, f.cleanerId || null);
+    if (who.error) { revalidatePath("/", "layout"); return { error: "The booking is saved, but not who's cleaning. Pick them on the booking." }; }
+  }
+  return finish("saveBooking", made);
+}
+
+export async function deleteBooking(id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("deleteBooking", await supabase.from("bookings").delete().eq("id", id).eq("source", "manual").select("id"));
+}
+
+export async function hideBooking(id: string, hidden: boolean): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("hideBooking", await supabase.from("bookings").update({ hidden: hidden === true }).eq("id", id).select("id"));
+}
+
+export async function ackBooking(id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("ackBooking", await supabase.from("bookings").update({ acked_at: new Date().toISOString() }).eq("id", id).select("id"));
+}
+
+export async function setPaid(id: string, paid: boolean): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("setPaid", await supabase.from("bookings").update({ paid_on: paid ? todayAU() : null }).eq("id", id).select("id"));
+}
+
+// ---- cleans
+
+export async function setCleaner(bookingId: string, host: boolean, cleanerId: string | null): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(bookingId) || (cleanerId !== null && !isId(cleanerId))) return { error: FAILED };
+  return finish("setCleaner", await supabase.from("cleans").update({ host_cleans: host === true, cleaner_id: cleanerId }).eq("booking_id", bookingId).select("id"));
+}
+
+export async function finishClean(bookingId: string, done: boolean): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(bookingId)) return { error: FAILED };
+  return finish("finishClean", await supabase.from("cleans").update({ done_at: done ? new Date().toISOString() : null }).eq("booking_id", bookingId).select("id"));
+}
+
+// ---- calendars
+
+export async function syncNow(): Promise<Result & { ok?: number; failed?: number }> {
+  const { supabase } = await requireUser();
+  const { data: token, error } = await supabase.rpc("sync_begin");
+  if (error) {
+    console.error("sync_begin failed", error.code, error.message);
+    return { error: "We couldn't check your calendars just now." };
+  }
+  try {
+    const result = await runSync(supabase, token as string);
+    revalidatePath("/", "layout");
+    return result;
+  } catch (e) {
+    console.error("syncNow failed", (e as Error).message);
+    return { error: "We couldn't check your calendars just now." };
+  }
+}
+
+// ---- laundry
+
+export async function addLaundry(f: { propertyId: string; label: string; bags: string; items: string; sentOn: string; dueOn: string; cost: string }): Promise<Result> {
+  const { supabase, ws } = await mine();
+  const bags = number(f.bags, 99, true, 1), cost = number(f.cost, 99999);
+  if (!isId(f.propertyId)) return { error: FAILED };
+  if (!text(f.label, 120)) return { error: "Say which guest or clean it's from." };
+  if (!bags) return { error: "Check the number of bags." };
+  if (cost === undefined) return { error: "Check the cost." };
+  if (!isDate(f.sentOn) || !isDate(f.dueOn)) return { error: "Pick the pickup and back-by dates." };
+  if (f.dueOn < f.sentOn) return { error: "The back-by date is before the pickup." };
+  return finish("addLaundry", await supabase.from("laundry").insert({
+    workspace_id: ws, property_id: f.propertyId, label: text(f.label, 120), bags, cost,
+    items: text(f.items, 300) || "Linen and towels", sent_on: f.sentOn, due_on: f.dueOn, status: f.sentOn > todayAU() ? "booked" : "out",
+  }).select("id"));
+}
+
+export async function moveLaundry(id: string, to: "out" | "back"): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id) || (to !== "out" && to !== "back")) return { error: FAILED };
+  return finish("moveLaundry", await supabase.from("laundry").update(to === "out" ? { status: to, sent_on: todayAU() } : { status: to }).eq("id", id).select("id"));
+}
+
+// ---- lists on the Property tab
+
+const TABLES = ["laundry", "list_items", "access_codes", "stock_items"] as const;
+export async function removeRow(table: (typeof TABLES)[number], id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!TABLES.includes(table) || !isId(id)) return { error: FAILED };
+  return finish("removeRow", await supabase.from(table).delete().eq("id", id).select("id"));
+}
+
+const KINDS = ["reminder", "buy", "wish"] as const;
+export type ListKind = (typeof KINDS)[number];
+
+export async function addListItem(propertyId: string, kind: ListKind, body: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(propertyId) || !KINDS.includes(kind)) return { error: FAILED };
+  if (!text(body, 500)) return { error: "Type something first." };
+  return finish("addListItem", await supabase.from("list_items").insert({ workspace_id: ws, property_id: propertyId, kind, body: text(body, 500) }).select("id"));
+}
+
+export async function changeListItem(id: string, change: { done?: boolean; kind?: ListKind }): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id) || (change.kind && !KINDS.includes(change.kind))) return { error: FAILED };
+  const row = { ...(change.done !== undefined && { done_at: change.done ? new Date().toISOString() : null }), ...(change.kind && { kind: change.kind }) };
+  return finish("changeListItem", await supabase.from("list_items").update(row).eq("id", id).select("id"));
+}
+
+export async function clearBought(propertyId: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(propertyId)) return { error: FAILED };
+  return finish("clearBought", await supabase.from("list_items").delete().eq("property_id", propertyId).eq("kind", "buy").not("done_at", "is", null).select("id"));
+}
+
+export async function addCode(propertyId: string, label: string, code: string, note: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(propertyId)) return { error: FAILED };
+  if (!text(label, 80)) return { error: "Give it a name, like Key lockbox." };
+  return finish("addCode", await supabase.from("access_codes").insert({ workspace_id: ws, property_id: propertyId, label: text(label, 80), code: text(code, 40), note: text(note, 300) }).select("id"));
+}
+
+export async function addStock(propertyId: string, name: string, unit: string, low: string, have: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  const lowAt = number(low, 999, true), now = number(have, 999, true);
+  if (!isId(propertyId)) return { error: FAILED };
+  if (!text(name, 80)) return { error: "Name the item, like paper towel." };
+  if (lowAt === undefined || now === undefined) return { error: "Use whole numbers for the counts." };
+  return finish("addStock", await supabase.from("stock_items").insert({
+    workspace_id: ws, property_id: propertyId, name: text(name, 80), unit: text(unit, 30), low: lowAt ?? 1, have: now ?? 0,
+  }).select("id"));
+}
+
+export async function setStock(id: string, have: number): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id) || !Number.isInteger(have) || have < 0 || have > 999) return { error: FAILED };
+  return finish("setStock", await supabase.from("stock_items").update({ have }).eq("id", id).select("id"));
+}

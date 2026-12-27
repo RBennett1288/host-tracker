@@ -93,7 +93,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
   }
 
   function removeProperty(p: PropertyDraft) {
-    if (p.name.trim() && !confirm(`Remove ${p.name.trim()} and everything saved for it?`)) return;
+    if (p.name.trim() && !confirm(`Remove ${p.name.trim()} and everything saved for it, including its bookings and money? This can't be undone.`)) return;
     setError("");
     setD((o) => ({
       ...o,

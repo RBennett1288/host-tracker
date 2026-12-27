@@ -1,0 +1,49 @@
+import { notFound } from "next/navigation";
+import AutoSync from "@/app/AutoSync";
+import Nav from "@/app/Nav";
+import { nextBinNight } from "@/lib/bins";
+import { loadBoard } from "@/lib/board";
+import { rowToProperty } from "@/lib/setup";
+import { TABS, type Tab } from "@/lib/tabs";
+import Property from "./Property";
+
+export default async function Page({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; open?: string }>;
+}) {
+  const { id } = await params;
+  const { tab, open } = await searchParams;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const board = await loadBoard(id);
+  const home = board.homes.find((h) => h.id === id);
+  if (!home) notFound();
+  const { supabase, workspace, today } = board;
+
+  const [lists, codes] = await Promise.all([
+    supabase.from("list_items").select("id, kind, body, done_at, created_at").eq("property_id", id).order("created_at", { ascending: false }).limit(500),
+    supabase.from("access_codes").select("id, label, code, note").eq("property_id", id).order("created_at"),
+  ]);
+  if (lists.error || codes.error) throw new Error("Could not load: " + (lists.error ?? codes.error)!.message);
+
+  const money = (n: number | null) => (n == null ? null : Number(n));
+  return (
+    <>
+      <Nav homes={board.homes} on={id} />
+      <AutoSync due={board.syncDue} first={!home.stays.length} />
+      <Property
+        key={id}
+        startTab={TABS.some((t) => t.key === tab) ? (tab as Tab) : "today"}
+        startOpen={open ?? ""}
+        home={home}
+        today={today}
+        minutes={board.minutes}
+        cleaners={board.cleaners}
+        bin={nextBinNight(rowToProperty(board.properties.find((p) => p.id === id)!).bins, today)}
+        laundry={workspace.laundry_used ? { rows: board.laundry, name: workspace.laundry_name, bagCost: money(workspace.laundry_bag_cost) } : null}
+        mortgage={workspace.mortgage_amount && workspace.mortgage_due_day ? { amount: Number(workspace.mortgage_amount), day: workspace.mortgage_due_day } : null}
+        warningDays={workspace.cleaner_warning_days}
+        lists={lists.data}
+        codes={codes.data}
+      />
+    </>
+  );
+}

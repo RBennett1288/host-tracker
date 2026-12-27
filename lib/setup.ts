@@ -251,8 +251,8 @@ export function toPayload(d: SetupDraft) {
 
 // ---- reading it back
 
-type One<T> = T | T[] | null;
-const one = <T,>(x: One<T>): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
+export type One<T> = T | T[] | null;
+export const one = <T,>(x: One<T>): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
 const str = (x: number | null | undefined) => (x == null ? "" : String(x));
 
 export type WorkspaceRow = {

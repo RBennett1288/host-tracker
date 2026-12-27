@@ -1,0 +1,81 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { addDays, formatTime, minutesAU, todayAU } from "./dates";
+import { one, PLATFORMS } from "./setup";
+import { rowToStay, type BookingRow, type FeedRow, type Stay } from "./stays";
+import { loadWorkspace } from "./workspace";
+
+export type Laundry = {
+  id: string; property_id: string; label: string; bags: number; items: string;
+  sent_on: string; due_on: string; cost: number | null; status: "booked" | "out" | "back";
+};
+export type StockItem = { id: string; property_id: string; name: string; unit: string; low: number; have: number };
+
+/** Everything the dashboard and the property pages share. Pass a property to load only that one, in full. */
+export async function loadBoard(propertyId?: string) {
+  const { supabase, email, workspace, properties, cleaners } = await loadWorkspace();
+  if (!workspace.setup_done_at) redirect("/setup");
+  const today = todayAU();
+
+  const only = <T extends { eq(column: string, value: string): T }>(q: T) => (propertyId ? q.eq("property_id", propertyId) : q);
+  let bookings = only(supabase.from("bookings").select("*, cleans(host_cleans, cleaner_id, done_at)").eq("workspace_id", workspace.id));
+  // The dashboard only needs current stays and what was paid this month.
+  if (!propertyId) bookings = bookings.or(`checkout.gte.${addDays(today, -8)},paid_on.gte.${today.slice(0, 7)}-01`);
+  let laundry = only(supabase.from("laundry").select("*").eq("workspace_id", workspace.id));
+  if (!propertyId) laundry = laundry.or(`status.neq.back,sent_on.gte.${today.slice(0, 7)}-01`);
+
+  const [b, f, l, s] = await Promise.all([
+    bookings.order("checkin", { ascending: false }).limit(1000),
+    only(supabase.from("feeds").select("*").eq("workspace_id", workspace.id)),
+    laundry.order("sent_on", { ascending: false }).limit(300),
+    only(supabase.from("stock_items").select("*").eq("workspace_id", workspace.id)).order("created_at"),
+  ]);
+  for (const r of [b, f, l, s]) if (r.error) throw new Error("Could not load: " + r.error.message);
+
+  const stays = (b.data as BookingRow[]).map(rowToStay);
+  // One missed check sorts itself out within the hour, so only raise it after three.
+  const feeds = (f.data as FeedRow[]).map((x) => ({ ...x, broken: !!x.error && (!x.ok_at || Date.parse(x.ok_at) < Date.now() - 3 * 36e5) }));
+  const stock = s.data as StockItem[];
+
+  const homes = properties.map((p) => {
+    const mine = one(p.property_private);
+    const linked = PLATFORMS.filter(({ key }) => mine?.[`ical_${key}`]).map((x) => x.key);
+    return {
+      id: p.id,
+      name: p.name,
+      town: p.town,
+      facts: [p.bedrooms && `${p.bedrooms} bedroom${p.bedrooms === 1 ? "" : "s"}`, p.sleeps && `sleeps ${p.sleeps}`].filter(Boolean).join(" · "),
+      photo: p.photo_path ? `/photo?p=${encodeURIComponent(p.photo_path)}` : "",
+      times: { checkin: p.checkin_time, checkout: p.checkout_time, cleanHours: Number(p.clean_hours) },
+      checkinText: formatTime(p.checkin_time),
+      checkoutText: formatTime(p.checkout_time),
+      cleanFee: mine?.clean_fee == null ? null : Number(mine.clean_fee),
+      entry: mine?.entry_notes ?? "",
+      links: [
+        { label: "Airbnb", url: mine?.link_airbnb }, { label: "Booking.com", url: mine?.link_booking },
+        { label: "Stayz", url: mine?.link_stayz }, { label: "Booking", url: mine?.link_other },
+      ].filter((x): x is { label: string; url: string } => !!x.url),
+      team: cleaners.filter((c) => c.cleaner_properties.some((x) => x.property_id === p.id)).map((c) => ({ id: c.id, name: c.name })),
+      linked,
+      stays: stays.filter((x) => x.propertyId === p.id),
+      feeds: feeds.filter((x) => x.property_id === p.id && linked.includes(x.platform)),
+      stock: stock.filter((x) => x.property_id === p.id),
+    };
+  });
+
+  // Never checked, or the hourly timer has missed a turn: check now, while they're looking.
+  const late = Date.now() - 90 * 60_000;
+  const syncDue = homes.some((h) => (!propertyId || h.id === propertyId) && h.linked.some((key) => {
+    const at = h.feeds.find((x) => x.platform === key)?.checked_at;
+    return !at || Date.parse(at) < late;
+  }));
+
+  return {
+    supabase, email, workspace, properties, homes, today, minutes: minutesAU(), syncDue,
+    cleaners: cleaners.map((c) => ({ id: c.id, name: c.name })),
+    laundry: (l.data as Laundry[]).map((x) => ({ ...x, cost: x.cost == null ? null : Number(x.cost) })),
+  };
+}
+export type Home = Awaited<ReturnType<typeof loadBoard>>["homes"][number];
+export type Person = { id: string; name: string };
+export type { Stay };

@@ -44,3 +44,38 @@ export function formatTime(t: string): string {
   const [h, m] = t.split(":").map(Number);
   return `${((h + 11) % 12) + 1}${m ? ":" + String(m).padStart(2, "0") : ""}${h >= 12 ? "pm" : "am"}`;
 }
+
+/** Whole days from one date to another. */
+export const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
+export const addDays = (iso: string, n: number) => fromDayNumber(dayNumber(iso) + n);
+export const dayOfMonth = (iso: string) => +iso.slice(8);
+export const weekdayLetter = (iso: string) => "SMTWTFS"[weekday(iso)];
+export const monthName = (iso: string) => MN[+iso.slice(5, 7) - 1];
+
+/** Minutes since midnight on the Australian east coast. */
+export function minutesAU(): number {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Sydney", hour: "2-digit", minute: "2-digit" })
+    .format(new Date()).split(":").map(Number);
+  return h * 60 + m;
+}
+
+/** "15:00:00" → 900 */
+export const toMinutes = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+export const fromMinutes = (n: number) => formatTime(`${Math.floor(n / 60) % 24}:${n % 60}`);
+
+/** "Dec 2026 – Jan 2027", for the top of a calendar. */
+export function monthSpan(from: string, to: string): string {
+  const a = `${monthName(from)} ${from.slice(0, 4)}`, z = `${monthName(to)} ${to.slice(0, 4)}`;
+  if (a === z) return a;
+  return `${from.slice(0, 4) === to.slice(0, 4) ? monthName(from) : a} – ${z}`;
+}
+
+export const isDate = (t: unknown): t is string =>
+  typeof t === "string" && /^20\d{2}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t + "T00:00:00Z")) && fromDayNumber(dayNumber(t)) === t;
+
+export function whenText(days: number): string {
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days < 0) return `${-days} day${days === -1 ? "" : "s"} ago`;
+  return `in ${days} days`;
+}
