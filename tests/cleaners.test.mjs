@@ -74,7 +74,8 @@ test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
     assert.deepEqual(await ids(jess), [today.clean, atTwo.clean, soon.clean]);
     assert.deepEqual(await ids(tia), [atTwo.clean]);
     assert.deepEqual(await ids(zoe), [theirs.clean]);
-    const all = JSON.stringify(await home(jess));
+    // Without the random ids, which can spell "fee" by chance.
+    const all = JSON.stringify(await home(jess)).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "");
     for (const secret of ["Secret", "98765", "Lockbox 4321", "note", "payout", "fee"]) assert.ok(!all.includes(secret), secret);
     const [first] = (await home(jess)).jobs;
     assert.deepEqual([first.same, first.next_guests, first.next_dog, first.guests, first.dog, first.mine], [true, 6, true, 4, false, false]);
