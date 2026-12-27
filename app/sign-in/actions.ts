@@ -22,7 +22,7 @@ export async function sendCode(email: string): Promise<Result> {
   return { error: "We couldn't send the code. Please try again in a minute." };
 }
 
-export async function checkCode(email: string, code: string, keep: boolean): Promise<Result> {
+export async function checkCode(email: string, code: string, keep: boolean, cleaner = false): Promise<Result> {
   const jar = await cookies();
   jar.set(KEEP_COOKIE, keep ? "1" : "0", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 34560000 });
 
@@ -37,7 +37,7 @@ export async function checkCode(email: string, code: string, keep: boolean): Pro
     if (error.status === 429) return { error: "Too many tries. Wait a minute, then try again." };
     return { error: "That code is wrong or has expired. Check it, or ask for a new one." };
   }
-  redirect("/");
+  redirect(cleaner ? "/jobs" : "/");
 }
 
 export async function signOut() {

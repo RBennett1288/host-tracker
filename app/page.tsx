@@ -1,8 +1,10 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, weekdayLetter } from "@/lib/dates";
 import { loadBoard } from "@/lib/board";
 import { alertsFor, liveStays, monthCost, nextAfter, nextIn, noCleaner, paidInMonth, plural, stayingNow, whoText, wholeDollars } from "@/lib/stays";
 import AutoSync from "./AutoSync";
+import Invites from "./Invites";
 import { JobCard } from "./JobCard";
 import { LaundryRow } from "./Laundry";
 import Nav from "./Nav";
@@ -12,7 +14,9 @@ const TONES = ["#6b807c", "#8fa29d", "#b3c2be", "#a3b1a2", "#c2ccc4"];
 const DAYS = 14, W = 40;
 
 export default async function Home() {
-  const { email, workspace, homes, cleaners, laundry, today, syncDue } = await loadBoard();
+  const { supabase, email, workspace, homes, cleaners, team, laundry, today, syncDue } = await loadBoard();
+  const [alsoCleans, h] = await Promise.all([supabase.rpc("is_cleaner"), headers()]);
+  const inviteLink = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/sign-in?cleaner=1`;
   const warningDays = workspace.cleaner_warning_days, month = today.slice(0, 7);
   const soon = (date: string, days: number) => date >= today && daysBetween(today, date) < days;
 
@@ -26,7 +30,7 @@ export default async function Home() {
   });
   const alerts = boards.flatMap((b) => b.alerts.map((a) => ({ ...a, home: b.home.id })));
   const count = (f: (live: ReturnType<typeof liveStays>) => number) => boards.reduce((n, b) => n + f(b.live), 0);
-  const jobs = boards.flatMap(({ home, live }) => live.filter((s) => soon(s.checkout, Math.max(14, warningDays))).map((stay) => ({ home, stay, next: nextAfter(live, stay) })))
+  const jobs = boards.flatMap(({ home, live }) => live.filter((s) => soon(s.checkout, Math.max(21, warningDays))).map((stay) => ({ home, stay, next: nextAfter(live, stay) })))
     .sort((a, b) => a.stay.checkout.localeCompare(b.stay.checkout));
   const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i));
   const out = laundry.filter((x) => x.status !== "back").sort((a, b) => a.due_on.localeCompare(b.due_on));
@@ -87,10 +91,12 @@ export default async function Home() {
 
       <div className="pf-sec">
         <h3>🧹 Job board</h3>
-        {jobs.length > 0 && <p className="muted" style={{ fontSize: 13, margin: "-4px 0 10px" }}>Tap a name to give them the job.</p>}
+        {jobs.length > 0 && <p className="muted" style={{ fontSize: 13, margin: "-4px 0 10px" }}>Cleaners mark if they&apos;re free (●) or not (✕). Tap a name to give them the job.</p>}
         {jobs.map((j) => <JobCard key={j.stay.id} {...j} cleaners={cleaners} selfClean={workspace.self_clean} rate={workspace.cleaner_rate == null ? null : Number(workspace.cleaner_rate)} />)}
-        {!jobs.length && <p className="muted" style={{ margin: 0 }}>No cleans in the next 2 weeks.</p>}
+        {!jobs.length && <p className="muted" style={{ margin: 0 }}>No cleans in the next 3 weeks.</p>}
       </div>
+
+      <Invites hostName={workspace.host_name} team={team} homes={homes} link={inviteLink} />
 
       <div className="pf-sec">
         <h3>📝 Clean close-outs</h3>
@@ -133,6 +139,7 @@ export default async function Home() {
         })}
       </div>
 
+      {alsoCleans.data && <p style={{ textAlign: "center" }}><Link href="/jobs" className="ap-link">Cleaning for someone else? See your jobs →</Link></p>}
       <form action={signOut} className="home-out">
         <p>Signed in as {email}</p>
         <button type="submit">Sign out</button>

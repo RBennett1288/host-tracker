@@ -258,7 +258,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
       {step === 2 && (
         <div className="su-card">
           <h3>Who cleans your properties?</h3>
-          <p className="muted su-p">Each cleaner gets an email invite. They only see their cleaning jobs, never bookings or money.</p>
+          <p className="muted su-p">You can email each cleaner an invite from the home page once you finish. They only see their cleaning jobs, never bookings or money.</p>
           {d.cleaners.map((c) => (
             <div key={c.id}>
               <div className="su-g2 su-row">

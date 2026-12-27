@@ -22,10 +22,21 @@ Supabase (Sydney) for the database, email-code sign-in and photos.
 - The app only uses the publishable key. Never add the secret key to a
   `NEXT_PUBLIC_` variable.
 
-- `cleans` will be readable by cleaners from step 3, so it must never hold guest
-  names, prices or notes. Those stay in `bookings`.
+- Cleaners can't read any table. They only get what the functions in
+  `0005_cleaners.sql` return: no guest names, booking dates, prices or notes.
 - Calendar links are secret. Never log them, and only fetch from the sites listed
   in `lib/ical.ts`.
+
+## Cleaners
+
+A cleaner is a row in `cleaners`. The host sends the invite from their own email (dashboard,
+"Invite your cleaners"); it links to `/sign-in?cleaner=1`. Signing in with the invited address
+and tapping Accept links their login. Changing the address or removing the cleaner cuts them
+off at once, and taking a property off them hands back its coming cleans.
+
+- `app/jobs`: the cleaner's job board and job page. `app/Checklists.tsx`: lists shared with the host.
+- Getting-in details are only returned on the day of a clean booked to that cleaner.
+- Each property starts with standard checklists (`start_checklists`). Ticks belong to one clean.
 
 ## Calendar imports
 

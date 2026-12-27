@@ -18,11 +18,13 @@ export default async function Page({ params, searchParams }: {
   if (!home) notFound();
   const { supabase, workspace, today } = board;
 
-  const [lists, codes] = await Promise.all([
+  const [lists, codes, items, ticks] = await Promise.all([
     supabase.from("list_items").select("id, kind, body, done_at, created_at").eq("property_id", id).order("created_at", { ascending: false }).limit(500),
     supabase.from("access_codes").select("id, label, code, note").eq("property_id", id).order("created_at"),
+    supabase.from("checklist_items").select("id, kind, section, body").eq("property_id", id).order("position").order("created_at"),
+    supabase.from("clean_ticks").select("clean_id, item_id, cleans!inner(done_at)").eq("cleans.property_id", id).is("cleans.done_at", null),
   ]);
-  if (lists.error || codes.error) throw new Error("Could not load: " + (lists.error ?? codes.error)!.message);
+  for (const r of [lists, codes, items, ticks]) if (r.error) throw new Error("Could not load: " + r.error.message);
 
   const money = (n: number | null) => (n == null ? null : Number(n));
   return (
@@ -41,8 +43,10 @@ export default async function Page({ params, searchParams }: {
         laundry={workspace.laundry_used ? { rows: board.laundry, name: workspace.laundry_name, bagCost: money(workspace.laundry_bag_cost) } : null}
         mortgage={workspace.mortgage_amount && workspace.mortgage_due_day ? { amount: Number(workspace.mortgage_amount), day: workspace.mortgage_due_day } : null}
         warningDays={workspace.cleaner_warning_days}
-        lists={lists.data}
-        codes={codes.data}
+        lists={lists.data!}
+        codes={codes.data!}
+        items={items.data!}
+        ticks={ticks.data!}
       />
     </>
   );

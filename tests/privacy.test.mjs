@@ -9,7 +9,7 @@ import { sampleDraft, toPayload } from "../lib/setup.ts";
 
 const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties",
-  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items"];
+  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items"];
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const opts = { auth: { persistSession: false } };
 

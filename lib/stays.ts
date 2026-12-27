@@ -18,7 +18,7 @@ export type BookingRow = {
   acked_at: string | null;
   cancelled_at: string | null;
   hidden: boolean;
-  cleans: One<{ host_cleans: boolean; cleaner_id: string | null; done_at: string | null }>;
+  cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; clean_availability?: { cleaner_id: string; free: boolean }[] }>;
 };
 
 export type Stay = {
@@ -42,6 +42,8 @@ export type Stay = {
   hostCleans: boolean;
   cleanerId: string | null;
   cleaned: boolean;
+  cleanId: string;
+  free: Record<string, boolean>; // what each cleaner answered, if they have
 };
 
 export function rowToStay(r: BookingRow): Stay {
@@ -68,6 +70,8 @@ export function rowToStay(r: BookingRow): Stay {
     hostCleans: !!clean?.host_cleans,
     cleanerId: clean?.cleaner_id ?? null,
     cleaned: !!clean?.done_at,
+    cleanId: clean?.id ?? "",
+    free: Object.fromEntries((clean?.clean_availability ?? []).map((a) => [a.cleaner_id, a.free])),
   };
 }
 
@@ -87,9 +91,9 @@ export const nextClean = (live: Stay[], today: string) =>
 export type Times = { checkin: string; checkout: string; cleanHours: number }; // "15:00:00", "10:00:00", 3
 
 /** The hours a cleaner has between one guest leaving and the next arriving. */
-export function cleanWindow(t: Times, stay: Stay, next: Stay | undefined) {
+export const cleanWindow = (t: Times, stay: Stay, next: Stay | undefined) => jobWindow(t, next?.checkin === stay.checkout);
+export function jobWindow(t: Times, same: boolean) {
   const out = toMinutes(t.checkout), arrive = toMinutes(t.checkin);
-  const same = next?.checkin === stay.checkout;
   const gap = Math.max(0, arrive - out) / 60;
   return { out, end: same ? arrive : out + t.cleanHours * 60, same, gap, tight: same && gap < t.cleanHours };
 }

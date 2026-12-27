@@ -130,6 +130,21 @@ export async function finishClean(bookingId: string, done: boolean): Promise<Res
   return finish("finishClean", await supabase.from("cleans").update({ done_at: done ? new Date().toISOString() : null }).eq("booking_id", bookingId).select("id"));
 }
 
+/** Adds a job to the end of one of the property's checklists. */
+export async function addChecklistItem(propertyId: string, kind: "quick" | "deep", section: string, body: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(propertyId) || (kind !== "quick" && kind !== "deep") || !text(section, 60)) return { error: FAILED };
+  if (!text(body, 200)) return { error: "Type the job first." };
+  return finish("addChecklistItem", await supabase.from("checklist_items").insert({ workspace_id: ws, property_id: propertyId, kind, section: text(section, 60), body: text(body, 200) }).select("id"));
+}
+
+/** What cleaners see the host called. */
+export async function saveHostName(name: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!text(name, 80)) return { error: "Type your name first." };
+  return finish("saveHostName", await supabase.from("workspaces").update({ host_name: text(name, 80) }).eq("id", ws).select("id"));
+}
+
 // ---- calendars
 
 export async function syncNow(): Promise<Result & { ok?: number; failed?: number }> {
@@ -186,7 +201,7 @@ export async function moveLaundry(id: string, to: "out" | "back"): Promise<Resul
 
 // ---- lists on the Property tab
 
-const TABLES = ["laundry", "list_items", "access_codes", "stock_items"] as const;
+const TABLES = ["laundry", "list_items", "access_codes", "stock_items", "checklist_items"] as const;
 export async function removeRow(table: (typeof TABLES)[number], id: string): Promise<Result> {
   const { supabase } = await mine();
   if (!TABLES.includes(table) || !isId(id)) return { error: FAILED };

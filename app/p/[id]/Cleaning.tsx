@@ -2,6 +2,7 @@
 
 import { finishClean } from "@/app/actions";
 import BinIcon from "@/app/BinIcon";
+import Checklists from "@/app/Checklists";
 import { WhoPick } from "@/app/JobCard";
 import { LaundrySection } from "@/app/Laundry";
 import { useSave } from "@/app/useSave";
@@ -10,7 +11,7 @@ import { daysBetween, niceDate, whenText } from "@/lib/dates";
 import { cleanWindow, liveStays, nextAfter, nextClean, plural, whoText } from "@/lib/stays";
 import type { TabProps } from "./Property";
 
-export default function Cleaning({ home, today, cleaners, bin, laundry, go }: TabProps) {
+export default function Cleaning({ home, today, cleaners, bin, laundry, items, ticks, go }: TabProps) {
   const { busy, run, problem } = useSave();
   const live = liveStays(home.stays);
   const stay = nextClean(live, today);
@@ -61,10 +62,7 @@ export default function Cleaning({ home, today, cleaners, bin, laundry, go }: Ta
 
       {laundry && <LaundrySection propertyId={home.id} today={today} {...laundry} />}
 
-      <section>
-        <h2>Checklists</h2>
-        <div className="card"><p className="muted" style={{ margin: 0 }}>Quick clean and deep clean checklists arrive in the next step, along with cleaner sign-in.</p></div>
-      </section>
+      <Checklists key={stay?.cleanId} propertyId={home.id} cleanId={stay?.cleanId ?? ""} items={items} ticks={ticks.filter((t) => t.clean_id === stay?.cleanId).map((t) => t.item_id)} />
     </>
   );
 }

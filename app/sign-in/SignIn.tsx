@@ -5,7 +5,7 @@ import { checkCode, sendCode } from "./actions";
 
 const LENGTH = 6;
 
-export default function SignIn() {
+export default function SignIn({ cleaner }: { cleaner: boolean }) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [keep, setKeep] = useState(true);
@@ -33,7 +33,7 @@ export default function SignIn() {
     start(async () => {
       setError("");
       setMessage("");
-      const r = await checkCode(email, code, keep);
+      const r = await checkCode(email, code, keep, cleaner);
       if (r && "error" in r) setError(r.error);
     });
 
@@ -43,14 +43,14 @@ export default function SignIn() {
         <span className="lg-logo">H</span>
         <div>
           <b>Host Tracker</b>
-          <small>For short-stay hosts</small>
+          <small>{cleaner ? "Cleaner portal" : "For short-stay hosts"}</small>
         </div>
       </div>
 
       {!sent ? (
         <form onSubmit={(e) => { e.preventDefault(); send(); }}>
-          <h1 style={{ fontSize: 24, margin: "14px 0 4px" }}>Sign in or sign up</h1>
-          <p className="muted" style={{ margin: 0 }}>Enter your email. If you&apos;re new, this creates your account.</p>
+          <h1 style={{ fontSize: 24, margin: "14px 0 4px" }}>{cleaner ? "Sign in" : "Sign in or sign up"}</h1>
+          <p className="muted" style={{ margin: 0 }}>{cleaner ? "Use the email your host invited you with." : "Enter your email. If you're new, this creates your account."}</p>
           <label className="lg-f">
             Email
             <input type="email" name="email" autoComplete="email" autoCapitalize="none" required

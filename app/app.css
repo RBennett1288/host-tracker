@@ -80,3 +80,10 @@ html{scroll-padding:64px 0 96px}
 .ap-steps a{color:var(--accent);font-weight:600}
 .ap-copy{display:block;min-height:44px;margin:8px 0 0;padding:10px 18px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700}
 .ap-code{width:100%;margin-top:8px;font:12px/1.4 monospace;border:1px solid var(--line);border-radius:12px;padding:10px}
+/* cleaners */
+.jbtns a{font-size:14px;font-weight:700;border-radius:12px;padding:10px;border:1px solid var(--accent);background:#fff;color:var(--accent);text-align:center;text-decoration:none}
+.jbtns a.on{background:var(--accent);color:#fff}
+.jbtns.ap-one{grid-template-columns:1fr}
+.ap-invite{margin:0 auto 14px}
+.ap-back{display:inline-block;margin:0 0 10px;font-weight:700;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;color:var(--accent);text-decoration:none}
+.ap-pair{display:flex;gap:8px;margin-top:10px}

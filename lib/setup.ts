@@ -267,6 +267,7 @@ export type WorkspaceRow = {
   mortgage_amount: number | null;
   mortgage_due_day: number | null;
   setup_done_at: string | null;
+  host_name: string;
 };
 export type PropertyRow = {
   id: string;
@@ -304,6 +305,7 @@ export type CleanerRow = {
   id: string;
   name: string;
   email: string;
+  user_id: string | null; // set once they accept the invite
   cleaner_properties: { property_id: string }[];
 };
 

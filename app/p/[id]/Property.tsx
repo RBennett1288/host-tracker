@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { nextBinNight } from "@/lib/bins";
 import type { Home, Laundry, Person } from "@/lib/board";
 import { TABS, type Tab } from "@/lib/tabs";
+import type { CheckItem } from "@/app/jobs/types";
 import Bookings from "./Bookings";
 import Cleaning from "./Cleaning";
 import House from "./House";
@@ -23,6 +24,8 @@ export type Props = {
   warningDays: number;
   lists: ListItem[];
   codes: Code[];
+  items: CheckItem[];
+  ticks: { clean_id: string; item_id: string }[];
 };
 export type TabProps = Props & { go: (tab: Tab, openBooking?: string) => void };
 

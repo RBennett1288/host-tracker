@@ -30,8 +30,11 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
   const w = cleanWindow(home.times, stay, next);
   const [day, ...date] = niceDate(stay.checkout).split(" ");
   const name = whoText({ ...stay, hostCleans: who.host, cleanerId: who.cleaner }, cleaners);
-  const chip = (key: string, label: string, on: boolean, tap: () => void) => (
-    <button type="button" key={key} className={`jc${on ? " asg" : ""}`} aria-pressed={on} onClick={tap}>{on && "✓ "}{label}</button>
+  // free: true = said yes, false = said no, undefined = no answer yet, null = not asked (the host)
+  const chip = (key: string, label: string, on: boolean, free: boolean | null | undefined, tap: () => void) => (
+    <button type="button" key={key} className={`jc ${on ? "asg" : free ? "yes" : free === false ? "no" : "q"}`} disabled={!on && free === false} aria-pressed={on}
+      aria-label={`${label}${on ? ", has this job" : free ? ", is available" : free === false ? ", can't do it" : free === undefined ? ", hasn't answered" : ""}`}
+      onClick={tap}>{on ? "✓ " : free ? "● " : free === false ? "✕ " : free === undefined ? "? " : ""}{label}</button>
   );
   const money = [home.cleanFee != null && `Cleaning fee ${wholeDollars(home.cleanFee)}`, rate != null && who.cleaner && `cleaner about ${wholeDollars(home.times.cleanHours * rate)}`].filter(Boolean).join(" · ");
   return (
@@ -50,8 +53,8 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
       </div>
       {stay.cleaned ? <div className="jdone">✅ Clean finished</div> : (
         <div className="jchips">
-          {(selfClean || who.host) && chip("me", "You", who.host, () => pick({ ...who, host: !who.host }))}
-          {options(stay, home.team, cleaners).map((c) => chip(c.id, c.name, who.cleaner === c.id, () => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })))}
+          {(selfClean || who.host) && chip("me", "You", who.host, null, () => pick({ ...who, host: !who.host }))}
+          {options(stay, home.team, cleaners).map((c) => chip(c.id, c.name, who.cleaner === c.id, stay.free[c.id], () => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })))}
           {!selfClean && !home.team.length && <span className="muted">Add a cleaner in Setup to give out this job.</span>}
         </div>
       )}
@@ -69,7 +72,7 @@ export function WhoPick({ stay, team, cleaners }: { stay: Stay; team: Person[]; 
         <span>Who&apos;s cleaning?</span>
         <label><input type="checkbox" checked={who.host} onChange={() => pick({ ...who, host: !who.host })} /> You</label>
         {options(stay, team, cleaners).map((c) => (
-          <label key={c.id}><input type="checkbox" checked={who.cleaner === c.id} onChange={() => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })} /> {c.name}</label>
+          <label key={c.id}><input type="checkbox" checked={who.cleaner === c.id} onChange={() => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })} /> {c.name}{who.cleaner !== c.id && c.id in stay.free && (stay.free[c.id] ? " (free)" : " (can't)")}</label>
         ))}
       </div>
       {problem}

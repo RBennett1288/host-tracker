@@ -14,11 +14,12 @@ export type StockItem = { id: string; property_id: string; name: string; unit: s
 /** Everything the dashboard and the property pages share. Pass a property to load only that one, in full. */
 export async function loadBoard(propertyId?: string) {
   const { supabase, email, workspace, properties, cleaners } = await loadWorkspace();
-  if (!workspace.setup_done_at) redirect("/setup");
+  // Someone who only cleans for others has no properties of their own to show.
+  if (!workspace.setup_done_at) redirect((await supabase.rpc("is_cleaner")).data ? "/jobs" : "/setup");
   const today = todayAU();
 
   const only = <T extends { eq(column: string, value: string): T }>(q: T) => (propertyId ? q.eq("property_id", propertyId) : q);
-  let bookings = only(supabase.from("bookings").select("*, cleans(host_cleans, cleaner_id, done_at)").eq("workspace_id", workspace.id));
+  let bookings = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free))").eq("workspace_id", workspace.id));
   // The dashboard only needs current stays and what was paid this month.
   if (!propertyId) bookings = bookings.or(`checkout.gte.${addDays(today, -8)},paid_on.gte.${today.slice(0, 7)}-01`);
   let laundry = only(supabase.from("laundry").select("*").eq("workspace_id", workspace.id));
@@ -73,6 +74,7 @@ export async function loadBoard(propertyId?: string) {
   return {
     supabase, email, workspace, properties, homes, today, minutes: minutesAU(), syncDue,
     cleaners: cleaners.map((c) => ({ id: c.id, name: c.name })),
+    team: cleaners.map((c) => ({ id: c.id, name: c.name, email: c.email, joined: !!c.user_id, homes: c.cleaner_properties.map((x) => x.property_id) })),
     laundry: (l.data as Laundry[]).map((x) => ({ ...x, cost: x.cost == null ? null : Number(x.cost) })),
   };
 }

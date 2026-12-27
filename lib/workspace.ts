@@ -9,6 +9,7 @@ export async function loadWorkspace() {
 
   let found = await supabase.from("workspaces").select("*").eq("owner_id", userId).maybeSingle();
   if (!found.error && !found.data) {
+    if ((await supabase.rpc("is_cleaner")).data) redirect("/jobs");
     // Use the row the insert hands back: repeating the same read in one page
     // draw returns Next's remembered (empty) answer.
     found = await supabase.from("workspaces").insert({ owner_id: userId }).select("*").maybeSingle();
@@ -19,7 +20,7 @@ export async function loadWorkspace() {
 
   const [props, cleaners] = await Promise.all([
     supabase.from("properties").select("*, property_private(*), property_bins(*)").eq("workspace_id", workspace.id).order("position"),
-    supabase.from("cleaners").select("id, name, email, cleaner_properties(property_id)").eq("workspace_id", workspace.id).order("position"),
+    supabase.from("cleaners").select("id, name, email, user_id, cleaner_properties(property_id)").eq("workspace_id", workspace.id).order("position"),
   ]);
   if (props.error) throw new Error("Could not load properties: " + props.error.message);
   if (cleaners.error) throw new Error("Could not load cleaners: " + cleaners.error.message);
