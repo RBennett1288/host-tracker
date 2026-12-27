@@ -226,6 +226,25 @@ export async function saveSettings(f: SettingsForm, on: string): Promise<Result>
 
 // ---- team
 
+export async function addCleaner(name: string, address: string, homes: string[], on: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  const who = text(name, 80), to = text(address, 254).toLowerCase();
+  if (on !== ws) return { error: MOVED };
+  if (!who) return { error: "Type their name first." };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { error: "That email address doesn't look right." };
+  if (!Array.isArray(homes) || homes.length > 200 || !homes.every(isId)) return { error: FAILED };
+  if (!homes.length) return { error: "Tick at least one home they clean." };
+  const { data: last } = await supabase.from("cleaners").select("position").eq("workspace_id", ws).order("position", { ascending: false }).limit(1);
+  const made = await supabase.from("cleaners").insert({ workspace_id: ws, name: who, email: to, position: (last?.[0]?.position ?? -1) + 1 }).select("id");
+  if (made.error?.code === "23505") return { error: "Someone with that email is already one of your cleaners." };
+  if (made.error || !made.data[0]) return finish("addCleaner", made);
+  const id = made.data[0].id;
+  const linked = await supabase.from("cleaner_properties").insert([...new Set(homes)].map((property_id) => ({ workspace_id: ws, cleaner_id: id, property_id }))).select("property_id");
+  // Without their homes they'd be half added, so take them off again.
+  if (linked.error) await supabase.from("cleaners").delete().eq("id", id);
+  return finish("addCleaner", linked);
+}
+
 /** Only the owner can do this; the database checks. */
 export async function addManager(name: string, address: string, on: string): Promise<Result> {
   const { supabase, ws, email } = await mine();

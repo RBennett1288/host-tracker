@@ -10,6 +10,7 @@ import { loadBoard } from "@/lib/board";
 import { daysBetween } from "@/lib/dates";
 import { moneyFormat } from "@/lib/region";
 import { liveStays, monthCost, nextAfter, noCleaner, plural } from "@/lib/stays";
+import AddCleaner from "./AddCleaner";
 
 export const metadata: Metadata = { title: "Cleaning · Host Tracker" };
 
@@ -36,6 +37,7 @@ export default async function Page() {
         </div>
         <div>
           <Invites owner={isOwner} ws={workspace.id} hostName={workspace.host_name} team={team} homes={homes} link={inviteLink} />
+          <AddCleaner ws={workspace.id} homes={homes.map((h) => ({ id: h.id, name: h.name }))} />
           <h2>From your cleaners</h2>
           {reports.map(({ r, place }) => <CloseoutCard key={r.clean_id} report={r} place={place} />)}
           {!reports.length && <div className="card"><p className="muted" style={{ margin: 0 }}>When a cleaner finishes, how the guests left it, the restock list, any damage and photos show up here.</p></div>}
