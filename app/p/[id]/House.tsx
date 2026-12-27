@@ -28,6 +28,11 @@ export default function House({ home, lists, codes }: TabProps) {
       </section>
 
       <section>
+        <h2>Maintenance</h2>
+        <div className="card rows"><a className="row ap-row" href={`/maintenance?home=${home.id}`}><span><strong>Regular jobs and repairs</strong><br /><span className="muted">What&apos;s due next, and costs to claim from guests</span></span><span className="muted">Open</span></a></div>
+      </section>
+
+      <section>
         <h2>Reminders</h2>
         <div className="card"><AddLine propertyId={home.id} kind="reminder" placeholder="e.g. take the office key back Sunday" button="Add reminder" long /></div>
         <div className="card"><div className="rows">

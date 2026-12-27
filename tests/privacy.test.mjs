@@ -9,7 +9,7 @@ import { sampleDraft, toPayload } from "../lib/setup.ts";
 
 const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties",
-  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links"];
+  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links", "upkeep_tasks", "upkeep_log", "extra_jobs"];
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const opts = { auth: { persistSession: false } };
 
@@ -36,7 +36,11 @@ test("hosts are isolated from each other", { skip: !TEST_SECRET && "no local Sup
       ["list_items", { kind: "buy", body: "Bin liners" }],
       ["access_codes", { label: "Lockbox", code: "1234" }],
       ["stock_items", { name: "Soap" }],
+      ["upkeep_tasks", { title: "Pest spray", every_months: 6, due_on: day(30) }],
+      ["extra_jobs", { title: "Blind", logged_on: day(0) }],
     ]) assert.ifError((await db.from(table).insert({ ...own, ...row })).error, table);
+    const task = (await db.from("upkeep_tasks").select("id").single()).data.id;
+    assert.ifError((await db.rpc("finish_upkeep", { task, done: day(0) })).error);
     const token = (await db.rpc("sync_begin")).data;
     assert.ifError((await db.rpc("sync_apply", { token, prop: pid, plat: "stayz", events: [], problem: "" })).error);
     return { db, pid, ws: ws.data.id, uid: made.data.user.id, payload, path };

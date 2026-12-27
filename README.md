@@ -90,3 +90,9 @@ Copy `.env.example` to `.env.local`, fill it in, then `npm install` and `npm run
 A site's own stays are left out of its link, and hidden or cancelled stays are left out of all of them.
 If a site sends our own blocks back, `lib/ical.ts` ignores them. If the database can't be reached the route
 answers 503, never an empty calendar, because that would open up taken dates.
+
+## Maintenance
+
+- `upkeep_tasks` come round every so many months; `finish_upkeep` logs one as done and sets the next date, and `undo_upkeep` takes the last one back.
+- `extra_jobs` are one-offs. Linked to a booking, the cost can be claimed: `todo`, `asked`, then `paid` or `refused`. Airbnb's 14 days after check-out is counted down on the Today page.
+- The hourly timer emails the owner once per due date, a week before, between 7am and 8pm their time (`upkeep_mail_take`). A date typed in that's already within a week isn't emailed.

@@ -9,6 +9,7 @@ import { cleanTicks, isComms, isCondition, type Comms, type Condition } from "@/
 import { rowToStay, type BookingRow } from "@/lib/stays";
 import { readTemplate, type Info, type TemplateForm } from "@/lib/messages";
 import { mailReady, sendTest } from "@/lib/mailer";
+import { readJob, readTask, type Claim, type JobForm, type TaskForm } from "@/lib/upkeep";
 import { runSync } from "@/lib/sync";
 import { siteUrl, tellCleaners } from "@/lib/tell";
 import { myWorkspaces, WS_COOKIE } from "@/lib/workspace";
@@ -358,6 +359,82 @@ export async function moveLaundry(id: string, to: "out" | "back"): Promise<Resul
   const { supabase, today } = await mine();
   if (!isId(id) || (to !== "out" && to !== "back")) return { error: FAILED };
   return finish("moveLaundry", await supabase.from("laundry").update(to === "out" ? { status: to, sent_on: today } : { status: to }).eq("id", id).select("id"));
+}
+
+// ---- maintenance
+
+export async function saveTask(f: TaskForm, on: string): Promise<Result> {
+  const { supabase, ws, today } = await mine();
+  if (on !== ws) return { error: MOVED };
+  if (!isId(f.propertyId) || (f.id && !isId(f.id))) return { error: FAILED };
+  const row = readTask(f, today);
+  if (typeof row === "string") return { error: row };
+  if (f.id) return finish("saveTask", await supabase.from("upkeep_tasks").update({ ...row, property_id: f.propertyId }).eq("id", f.id).select("id"));
+  const made = await supabase.from("upkeep_tasks").insert({ ...row, workspace_id: ws, property_id: f.propertyId }).select("id");
+  if (made.error || !made.data[0] || !f.last) return finish("saveTask", made);
+  const log = await supabase.from("upkeep_log").insert({ workspace_id: ws, task_id: made.data[0].id, done_on: f.last }).select("id");
+  if (log.error) await supabase.from("upkeep_tasks").delete().eq("id", made.data[0].id); // all or nothing
+  return finish("saveTask", log);
+}
+
+export async function finishTask(id: string, done: string): Promise<Result> {
+  const { supabase, today } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  if (!isDate(done) || done > today) return { error: "Pick today or an earlier date." };
+  const { data, error } = await supabase.rpc("finish_upkeep", { task: id, done });
+  return finish("finishTask", { error, data: data ? [data] : null });
+}
+
+export async function undoTask(id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  const { data, error } = await supabase.rpc("undo_upkeep", { task: id });
+  return finish("undoTask", { error, data: data ? [data] : null });
+}
+
+export async function deleteTask(id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("deleteTask", await supabase.from("upkeep_tasks").delete().eq("id", id).select("id"));
+}
+
+export async function saveJob(f: JobForm, on: string): Promise<Result> {
+  const { supabase, ws, today } = await mine();
+  if (on !== ws) return { error: MOVED };
+  if (!isId(f.propertyId) || (f.id && !isId(f.id)) || (f.bookingId && !isId(f.bookingId))) return { error: FAILED };
+  const row = readJob(f);
+  if (typeof row === "string") return { error: row };
+  if (f.bookingId) {
+    const stay = await supabase.from("bookings").select("id").eq("id", f.bookingId).eq("property_id", f.propertyId);
+    if (stay.error || !stay.data.length) return { error: "That guest's booking has gone. Refresh the page and pick again." };
+  }
+  const all = { ...row, property_id: f.propertyId, booking_id: f.bookingId || null };
+  if (!f.id) return finish("saveJob", await supabase.from("extra_jobs").insert({ ...all, workspace_id: ws, logged_on: today, done_on: f.done ? today : null, claim: f.claim ? "todo" : "none" }).select("id"));
+  // Editing keeps how far the claim and the job have got.
+  const { data: old } = await supabase.from("extra_jobs").select("claim, done_on").eq("id", f.id);
+  if (!old?.[0]) return { error: FAILED };
+  const claim = !f.claim ? "none" : old[0].claim === "none" ? "todo" : old[0].claim;
+  return finish("saveJob", await supabase.from("extra_jobs").update({ ...all, claim, done_on: f.done ? old[0].done_on ?? today : null, ...(claim === "none" && { claim_got: null, claim_on: null }) }).eq("id", f.id).select("id"));
+}
+
+export async function finishJob(id: string, done: boolean): Promise<Result> {
+  const { supabase, today } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("finishJob", await supabase.from("extra_jobs").update({ done_on: done ? today : null }).eq("id", id).select("id"));
+}
+
+export async function setClaim(id: string, claim: Claim, got: string): Promise<Result> {
+  const { supabase, today } = await mine();
+  if (!isId(id) || !["none", "todo", "asked", "paid", "refused"].includes(claim)) return { error: FAILED };
+  const paid = claim === "paid" ? number(got, 1e6) : null;
+  if (claim === "paid" && paid == null) return { error: "Type how much they paid." };
+  return finish("setClaim", await supabase.from("extra_jobs").update({ claim, claim_got: paid, claim_on: claim === "none" || claim === "todo" ? null : today }).eq("id", id).select("id"));
+}
+
+export async function deleteJob(id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("deleteJob", await supabase.from("extra_jobs").delete().eq("id", id).select("id"));
 }
 
 // ---- lists on the Property tab

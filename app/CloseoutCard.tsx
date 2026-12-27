@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { niceDate } from "@/lib/dates";
 import { CONDITIONS, TICKS } from "@/lib/review";
 import type { Report } from "@/lib/stays";
@@ -25,6 +26,7 @@ export default function CloseoutCard({ report: r, place }: { report: Report; pla
           })}
         </div>
       )}
+      {r.damage && <p style={{ margin: "8px 0" }}><Link className="ap-link" href={`/maintenance?report=${r.clean_id}`}>Log a repair for this</Link></p>}
       {!r.acked_at && <button type="button" className="ghost small" disabled={busy} onClick={() => run(() => ackCloseout(r.clean_id))}>{busy ? "Saving…" : "Got it"}</button>}
       {problem}
     </div>

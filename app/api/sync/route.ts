@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { runMail } from "@/lib/mailer";
+import { runMail, runReminders } from "@/lib/mailer";
 import { runSync } from "@/lib/sync";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase";
 
@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     const result = await runSync(supabase, token);
     // After the calendars, because a changed booking can change who needs telling.
     await runMail(supabase, token, new URL(request.url).origin);
+    await runReminders(supabase, token, new URL(request.url).origin);
     return Response.json(result);
   } catch (e) {
     console.error("sync failed", (e as Error).message);

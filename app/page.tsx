@@ -2,6 +2,8 @@ import Link from "next/link";
 import { addDays, daysBetween, longDate, longMonth, niceDate, fromMinutes, toMinutes } from "@/lib/dates";
 import { loadBoard } from "@/lib/board";
 import { loadMessages } from "@/lib/outbox";
+import { claimDays, dueText, schedule } from "@/lib/upkeep";
+import { loadUpkeep } from "@/lib/upkeepData";
 import { greeting, moneyFormat } from "@/lib/region";
 import { reviewDaysLeft, toReview } from "@/lib/review";
 import { alertsFor, filled, liveStays, nextIn, paidInMonth, plural, stayingNow, whoText } from "@/lib/stays";
@@ -16,7 +18,7 @@ const DAYS = 7;
 export default async function Home() {
   const board = await loadBoard();
   const { region, workspace, me: name, homes, cleaners, today, minutes, syncDue } = board;
-  const { now: toSend } = await loadMessages(board);
+  const [{ now: toSend }, upkeep] = await Promise.all([loadMessages(board), loadUpkeep(board.supabase, workspace.id, true)]);
   const { wholeDollars } = moneyFormat(region);
   const month = today.slice(0, 7), end = addDays(today, DAYS);
   const items: Item[] = [];
@@ -35,6 +37,15 @@ export default async function Home() {
       }
     }
   }
+  const place = (id: string) => (homes.length > 1 ? ` at ${homes.find((h) => h.id === id)?.name}` : "");
+  for (const t of upkeep.tasks) {
+    if (t.due_on < end) items.push({ key: "u" + t.id, date: t.due_on < today ? today : t.due_on, at: -1, title: `${t.title}${place(t.property_id)}`, sub: t.due_on < today ? dueText(t.due_on, today) : "Maintenance due", href: "/maintenance", warn: t.due_on < today });
+  }
+  for (const j of upkeep.jobs) {
+    const stay = homes.flatMap((h) => h.stays).find((s) => s.id === j.booking_id), left = claimDays(j, stay, today);
+    if (left != null && left >= 0) items.push({ key: "j" + j.id, date: today, at: -1, title: `Claim from ${stay!.name}: ${j.title}`, sub: left ? `${plural(left, "day")} left to ask through Airbnb` : "Last day to ask through Airbnb", href: "/maintenance", warn: true });
+  }
+  const dueSoon = schedule(upkeep.tasks, today).soon;
   items.sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
   const when = (i: Item) => (i.date === today ? (i.at < 0 ? "Today" : fromMinutes(i.at)) : niceDate(i.date).split(" ").slice(0, daysBetween(today, i.date) < DAYS ? 1 : 3).join(" "));
   const reviews = homes.flatMap((home) => toReview(home.stays, today).map((stay) => ({ stay, home: home.name })));
@@ -78,6 +89,10 @@ export default async function Home() {
               <span className="pill">Open</span>
             </Link>
           )}
+          <Link href="/maintenance" className="card msg-n">
+            <span><b>Maintenance</b><small>{[dueSoon.length ? `${plural(dueSoon.length, "job")} due in the next month` : upkeep.tasks.length ? "Nothing due in the next month" : "Set up jobs that come round", upkeep.jobs.length > 0 && `${plural(upkeep.jobs.length, "extra job")} open`].filter(Boolean).join(", ")}</small></span>
+            <span className="pill">Open</span>
+          </Link>
           {reviews.map(({ stay, home }) => <ReviewCard key={stay.id} stay={stay} home={home} daysLeft={reviewDaysLeft(stay, today)} />)}
           {!reviews.length && <div className="card"><p className="muted" style={{ margin: 0 }}>When guests check out, a review is drafted here from what your cleaner ticked. You check it, then copy it across.</p></div>}
         </div>

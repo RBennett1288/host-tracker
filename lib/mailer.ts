@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createTransport } from "nodemailer";
 import { invite, words, type JobMail } from "./jobMail";
+import { reminderWords, type Reminder } from "./upkeep";
 
 // Sends through an ordinary mailbox. SMTP_USER and SMTP_PASSWORD are set in Vercel;
 // SMTP_HOST and SMTP_PORT only if it isn't Gmail.
@@ -52,6 +53,26 @@ export async function runMail(supabase: SupabaseClient, token: string, base: str
     if (saved.error) console.error("job_mail_sent failed", saved.error.code, saved.error.message);
   }
   box.close();
+}
+
+/** Tells the owner what maintenance is due within a week. One email for all of it. */
+export async function runReminders(supabase: SupabaseClient, token: string, base: string) {
+  if (!mailReady) return;
+  const { data, error } = await supabase.rpc("upkeep_mail_take", { token });
+  if (error) return console.error("upkeep_mail_take failed", error.code, error.message);
+  const r = data as Reminder | null;
+  if (!r) return;
+  const box = open();
+  try {
+    await box.sendMail({ from: { name: "Host Tracker", address: user }, to: { name: r.name, address: r.email }, ...reminderWords(r, `${base}/maintenance`) });
+  } catch (e) {
+    // Not marked as sent, so it's tried again in a few hours.
+    return console.error("maintenance email failed", (e as { code?: string }).code);
+  } finally {
+    box.close();
+  }
+  const saved = await supabase.rpc("upkeep_mail_sent", { token, ids: r.tasks.map((t) => t.id) });
+  if (saved.error) console.error("upkeep_mail_sent failed", saved.error.code, saved.error.message);
 }
 
 /** A pretend job, sent to the person asking. */

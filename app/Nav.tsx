@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 /** Switches between homes. Hidden when there's only one. */
-export default function Nav({ homes, on, base }: { homes: { id: string; name: string }[]; on?: string; base: "/p/" | "/bookings?home=" }) {
+export default function Nav({ homes, on, base }: { homes: { id: string; name: string }[]; on?: string; base: "/p/" | "/bookings?home=" | "/maintenance?home=" }) {
   if (homes.length < 2) return null;
   return (
     <nav className="pswitch" aria-label="Homes">
-      {base !== "/p/" && <Link href="/bookings" className={on ? "" : "on"} aria-current={on ? undefined : "page"}>All homes</Link>}
+      {base !== "/p/" && <Link href={base.split("?")[0]} className={on ? "" : "on"} aria-current={on ? undefined : "page"}>All homes</Link>}
       {homes.map((p) => <Link key={p.id} href={base + p.id} className={on === p.id ? "on" : ""} aria-current={on === p.id ? "page" : undefined}>{p.name}</Link>)}
     </nav>
   );
