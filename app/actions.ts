@@ -1,13 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { isDate, niceDate, todayIn } from "@/lib/dates";
 import { readSettings, type SettingsForm } from "@/lib/region";
 import { cleanTicks, isComms, isCondition, type Comms, type Condition } from "@/lib/review";
 import { rowToStay, type BookingRow } from "@/lib/stays";
-import { requireUser } from "@/lib/supabase";
+import { mailReady, sendTest } from "@/lib/mailer";
 import { runSync } from "@/lib/sync";
+import { siteUrl, tellCleaners } from "@/lib/tell";
+import { myWorkspaces, WS_COOKIE } from "@/lib/workspace";
 import { gmailScript } from "@/lib/gmailScript";
 
 // Everything a host can tap on the dashboard and property pages. Row-level security
@@ -28,10 +31,11 @@ function number(x: unknown, max: number, whole = false, min = 0): number | null 
 }
 
 async function mine() {
-  const { supabase, userId } = await requireUser();
-  const { data } = await supabase.from("workspaces").select("id, time_zone").eq("owner_id", userId).maybeSingle();
-  return { supabase, ws: data?.id as string, today: todayIn(data?.time_zone ?? "Australia/Sydney") };
+  const { supabase, userId, email, workspace: w } = await myWorkspaces();
+  return { supabase, userId, email, w, ws: w?.id as string, today: todayIn(w?.time_zone ?? "Australia/Sydney") };
 }
+// Someone who runs two hosts' homes may have an old tab open on the other one.
+const MOVED = "You've since switched to another host's homes. Refresh this page first.";
 
 type Outcome = { error: { code: string; message: string } | null; data?: unknown[] | null };
 /** Every write asks for its rows back, so "nothing matched" counts as a failure too. */
@@ -84,6 +88,7 @@ export async function saveBooking(f: BookingForm): Promise<Result> {
   }
 
   const row = { ...details, checkin: f.checkin, checkout: f.checkout };
+  await tellCleaners(supabase, ws);
   if (f.id) return finish("saveBooking", await supabase.from("bookings").update(row).eq("id", f.id).select("id"));
   const made = await supabase.from("bookings")
     .insert({ ...row, workspace_id: ws, property_id: f.propertyId, acked_at: new Date().toISOString() }).select("id");
@@ -95,14 +100,16 @@ export async function saveBooking(f: BookingForm): Promise<Result> {
 }
 
 export async function deleteBooking(id: string): Promise<Result> {
-  const { supabase } = await mine();
+  const { supabase, ws } = await mine();
   if (!isId(id)) return { error: FAILED };
+  await tellCleaners(supabase, ws);
   return finish("deleteBooking", await supabase.from("bookings").delete().eq("id", id).eq("source", "manual").select("id"));
 }
 
 export async function hideBooking(id: string, hidden: boolean): Promise<Result> {
-  const { supabase } = await mine();
+  const { supabase, ws } = await mine();
   if (!isId(id)) return { error: FAILED };
+  await tellCleaners(supabase, ws);
   return finish("hideBooking", await supabase.from("bookings").update({ hidden: hidden === true }).eq("id", id).select("id"));
 }
 
@@ -121,8 +128,9 @@ export async function setPaid(id: string, paid: boolean): Promise<Result> {
 // ---- cleans
 
 export async function setCleaner(bookingId: string, host: boolean, cleanerId: string | null): Promise<Result> {
-  const { supabase } = await mine();
+  const { supabase, ws } = await mine();
   if (!isId(bookingId) || (cleanerId !== null && !isId(cleanerId))) return { error: FAILED };
+  await tellCleaners(supabase, ws);
   return finish("setCleaner", await supabase.from("cleans").update({ host_cleans: host === true, cleaner_id: cleanerId }).eq("booking_id", bookingId).select("id"));
 }
 
@@ -141,8 +149,9 @@ export async function addChecklistItem(propertyId: string, kind: "quick" | "deep
 }
 
 /** What cleaners see the host called. */
-export async function saveHostName(name: string): Promise<Result> {
+export async function saveHostName(name: string, on: string): Promise<Result> {
   const { supabase, ws } = await mine();
+  if (on !== ws) return { error: MOVED };
   if (!text(name, 80)) return { error: "Type your name first." };
   return finish("saveHostName", await supabase.from("workspaces").update({ host_name: text(name, 80) }).eq("id", ws).select("id"));
 }
@@ -164,24 +173,77 @@ export async function saveReview(bookingId: string, f: { condition: Condition; t
   }).select("booking_id"));
 }
 
-export async function saveSettings(f: SettingsForm): Promise<Result> {
+export async function saveSettings(f: SettingsForm, on: string): Promise<Result> {
   const { supabase, ws } = await mine();
+  if (on !== ws) return { error: MOVED };
   const r = readSettings(f);
   if ("error" in r) return r;
   return finish("saveSettings", await supabase.from("workspaces").update(r.row).eq("id", ws).select("id"));
 }
 
+// ---- team
+
+/** Only the owner can do this; the database checks. */
+export async function addManager(name: string, address: string, on: string): Promise<Result> {
+  const { supabase, ws, email } = await mine();
+  const who = text(name, 80), to = text(address, 254).toLowerCase();
+  if (on !== ws) return { error: MOVED };
+  if (!who) return { error: "Type their name first." };
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return { error: "That email address doesn't look right." };
+  if (to === email.toLowerCase()) return { error: "That's your own email. You can already see everything." };
+  const made = await supabase.from("managers").insert({ workspace_id: ws, name: who, email: to }).select("id");
+  if (made.error?.code === "23505") return { error: "They're already on the list." };
+  return finish("addManager", made);
+}
+
+export async function removeManager(id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("removeManager", await supabase.from("managers").delete().eq("id", id).select("id"));
+}
+
+const remember = async (ws: string) => (await cookies()).set(WS_COOKIE, ws, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 34560000 });
+
+export async function joinAsManager(invite: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(invite)) return { error: FAILED };
+  const { data, error } = await supabase.rpc("accept_manager", { invite });
+  if (error) {
+    console.error("accept_manager failed", error.code, error.message);
+    return { error: FAILED };
+  }
+  if (!data) return { error: "This invite has changed. Ask for a new one." };
+  await remember(data as string);
+  redirect("/");
+}
+
+/** Shows another host's homes. Only ones this person runs are ever offered or loaded. */
+export async function switchHost(form: FormData) {
+  const ws = form.get("ws");
+  if (isId(ws)) await remember(ws);
+  redirect("/");
+}
+
+export async function testEmail(): Promise<Result> {
+  const { userId, email, w } = await mine();
+  if (!mailReady || !w) return { error: "Emails aren't switched on yet." };
+  const name = w.owner_id === userId ? w.host_name : w.managers.find((m) => m.user_id === userId)?.name ?? "";
+  const error = await sendTest({ name, email, host: w.host_name, zone: w.time_zone }, await siteUrl());
+  return error ? { error } : {};
+}
+
 // ---- calendars
 
 export async function syncNow(): Promise<Result & { ok?: number; failed?: number }> {
-  const { supabase } = await requireUser();
-  const { data: token, error } = await supabase.rpc("sync_begin");
+  const { supabase, ws } = await mine();
+  const { data: token, error } = await supabase.rpc("sync_begin", { ws });
   if (error) {
     console.error("sync_begin failed", error.code, error.message);
     return { error: "We couldn't check your calendars just now." };
   }
   try {
     const result = await runSync(supabase, token as string);
+    await tellCleaners(supabase, ws);
     revalidatePath("/", "layout");
     return result;
   } catch (e) {
@@ -192,14 +254,13 @@ export async function syncNow(): Promise<Result & { ok?: number; failed?: number
 
 /** A fresh key for the Gmail helper, wrapped in the script to paste. The key is shown this once. */
 export async function makeHelper(): Promise<Result & { script?: string }> {
-  const { supabase } = await requireUser();
-  const { data: key, error } = await supabase.rpc("mail_key");
+  const { supabase, ws } = await mine();
+  const { data: key, error } = await supabase.rpc("mail_key", { ws });
   if (error) {
     console.error("mail_key failed", error.code, error.message);
     return { error: "We couldn't make your helper just now. Try again in a minute." };
   }
-  const h = await headers();
-  return { script: gmailScript(`${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`, key as string) };
+  return { script: gmailScript(await siteUrl(), key as string) };
 }
 
 // ---- laundry

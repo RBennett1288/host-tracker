@@ -12,23 +12,23 @@ import type { CleanerHome } from "./types";
 export const metadata: Metadata = { title: "Your jobs · Host Tracker" };
 
 export default async function Page() {
-  const { supabase, userId, email } = await requireUser();
+  const { supabase, email } = await requireUser();
   const [mine, ws] = await Promise.all([
     supabase.rpc("cleaner_home"),
-    supabase.from("workspaces").select("setup_done_at").eq("owner_id", userId).maybeSingle(),
+    supabase.from("workspaces").select("setup_done_at"),
   ]);
   if (mine.error) throw new Error("cleaner_home: " + mine.error.message);
   const { names, invites, jobs } = mine.data as CleanerHome;
   const booked = jobs.filter((j) => j.mine), open = jobs.filter((j) => !j.mine);
   const showHost = new Set(jobs.map((j) => j.host)).size > 1;
   const zone = jobs[0]?.zone ?? "Australia/Sydney";
-  const hosting = !!ws.data?.setup_done_at;
+  const hosting = !!ws.data?.some((w) => w.setup_done_at);
 
   return (
     <>
     <Hero title={`${greeting(minutesIn(zone))}${names[0] ? `, ${names[0]}` : ""}`} sub={longDate(todayIn(zone))} />
     <main className="wrap jobs">
-      {hosting && <p><Link href="/" className="ap-link">Go to your own properties</Link></p>}
+      {hosting && <p><Link href="/" className="ap-link">Go to the homes you run</Link></p>}
 
       {invites.map((i) => <InviteCard key={i.id} invite={i} />)}
 

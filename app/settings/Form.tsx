@@ -5,18 +5,18 @@ import { saveSettings } from "@/app/actions";
 import { useSave } from "@/app/useSave";
 import { COUNTRIES, CURRENCIES, moneyFormat, zoneName, type SettingsForm } from "@/lib/region";
 
-export default function Form({ initial }: { initial: SettingsForm }) {
+export default function Form({ initial, owner, ws }: { initial: SettingsForm; owner: boolean; ws: string }) {
   const [f, setF] = useState(initial);
   const [saved, setSaved] = useState(false);
   const { busy, run, problem } = useSave();
   const set = (part: Partial<SettingsForm>) => { setSaved(false); setF({ ...f, ...part }); };
   const country = COUNTRIES.find((c) => c.code === f.country)!;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); run(() => saveSettings(f), () => setSaved(true)); }}>
-      <h2>About you</h2>
+    <form onSubmit={(e) => { e.preventDefault(); run(() => saveSettings(f, ws), () => setSaved(true)); }}>
+      <h2>{owner ? "About you" : "About the host"}</h2>
       <div className="card">
-        <label className="su-f">Your name<small>Used to greet you, and what your cleaners see</small>
-          <input maxLength={80} autoComplete="given-name" value={f.name} onChange={(e) => set({ name: e.target.value })} />
+        <label className="su-f">{owner ? "Your name" : "Host's name"}<small>{owner ? "Used to greet you, and what your cleaners see" : "What cleaners see on their jobs and emails"}</small>
+          <input maxLength={80} autoComplete={owner ? "given-name" : "off"} value={f.name} onChange={(e) => set({ name: e.target.value })} />
         </label>
       </div>
       <section>

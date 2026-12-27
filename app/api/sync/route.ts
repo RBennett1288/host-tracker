@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { runMail } from "@/lib/mailer";
 import { runSync } from "@/lib/sync";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase";
 
@@ -11,7 +12,10 @@ export async function POST(request: Request) {
   if (!/^[0-9a-f-]{72}$/.test(token)) return Response.json({ error: "no" }, { status: 401 });
   const supabase = createClient(supabaseUrl!, supabaseKey!, { auth: { persistSession: false } });
   try {
-    return Response.json(await runSync(supabase, token));
+    const result = await runSync(supabase, token);
+    // After the calendars, because a changed booking can change who needs telling.
+    await runMail(supabase, token, new URL(request.url).origin);
+    return Response.json(result);
   } catch (e) {
     console.error("sync failed", (e as Error).message);
     return Response.json({ error: "no" }, { status: 401 });

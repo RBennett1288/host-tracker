@@ -7,8 +7,8 @@ import { useSave } from "./useSave";
 type Member = { id: string; name: string; email: string; joined: boolean; homes: string[] };
 
 /** Shown on the dashboard until every cleaner has joined. */
-export default function Invites({ hostName, team, homes, link }: {
-  hostName: string; team: Member[]; homes: { id: string; name: string }[]; link: string;
+export default function Invites({ hostName, owner, ws, team, homes, link }: {
+  owner: boolean; ws: string; hostName: string; team: Member[]; homes: { id: string; name: string }[]; link: string;
 }) {
   const [name, setName] = useState(hostName);
   const [editing, setEditing] = useState(!hostName);
@@ -20,11 +20,11 @@ export default function Invites({ hostName, team, homes, link }: {
     <div className="invites">
       <h2>Invite your cleaners</h2>
       {editing ? (
-        <form onSubmit={(e) => { e.preventDefault(); run(() => saveHostName(name), () => setEditing(false)); }}>
-          <label className="su-f">Your name, as your cleaners know you
+        <form onSubmit={(e) => { e.preventDefault(); run(() => saveHostName(name, ws), () => setEditing(false)); }}>
+          <label className="su-f">{owner ? "Your name, as your cleaners know you" : "The host's name, as cleaners know them"}
             <input required maxLength={80} autoComplete="given-name" placeholder="e.g. Mel" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <button type="submit" className="ap-copy" disabled={busy}>{busy ? "Saving…" : "Save my name"}</button>
+          <button type="submit" className="ap-copy" disabled={busy}>{busy ? "Saving…" : "Save name"}</button>
           {problem}
         </form>
       ) : (

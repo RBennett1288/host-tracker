@@ -42,6 +42,8 @@ export type Stay = {
   cancelled: boolean;
   hidden: boolean;
   hostCleans: boolean;
+  mail: "" | "sent" | "failed" | "soon" | "waiting"; // has the cleaner been emailed about this clean?
+  hostLabel: string; // "You", or the host's name when a manager is looking
   cleanerId: string | null;
   cleaned: boolean;
   cleanId: string;
@@ -53,7 +55,7 @@ export type Stay = {
   free: Record<string, boolean>; // what each cleaner answered, if they have
 };
 
-export function rowToStay(r: BookingRow): Stay {
+export function rowToStay(r: BookingRow, hostLabel = "You"): Stay {
   const clean = one(r.cleans), closed = one(clean?.closeouts ?? null), rev = one(r.guest_reviews ?? null);
   const from = PLATFORMS.find((p) => p.key === r.source)?.label ?? "";
   return {
@@ -75,6 +77,8 @@ export function rowToStay(r: BookingRow): Stay {
     cancelled: !!r.cancelled_at,
     hidden: r.hidden,
     hostCleans: !!clean?.host_cleans,
+    hostLabel,
+    mail: "",
     cleanerId: clean?.cleaner_id ?? null,
     cleaned: !!clean?.done_at,
     cleanId: clean?.id ?? "",
@@ -198,7 +202,7 @@ export function nextDue(day: number, today: string): string {
 }
 
 export const whoText = (s: Stay, cleaners: { id: string; name: string }[]) =>
-  [s.hostCleans && "You", cleaners.find((c) => c.id === s.cleanerId)?.name].filter(Boolean).join(" + ");
+  [s.hostCleans && s.hostLabel, cleaners.find((c) => c.id === s.cleanerId)?.name].filter(Boolean).join(" + ");
 
 /** What laundry sent this month comes to. */
 export const monthCost = (rows: { sent_on: string; cost: number | null }[], today: string) =>

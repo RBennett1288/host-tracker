@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
 
   const onSignIn = request.nextUrl.pathname === "/sign-in";
   if (!data?.claims !== onSignIn) {
-    const to = NextResponse.redirect(new URL(onSignIn ? (request.nextUrl.searchParams.has("cleaner") ? "/jobs" : "/") : "/sign-in", request.url));
+    const to = NextResponse.redirect(new URL(onSignIn ? (request.nextUrl.searchParams.has("cleaner") ? "/jobs" : request.nextUrl.searchParams.has("manager") ? "/join" : "/") : "/sign-in", request.url));
     for (const c of response.cookies.getAll()) to.cookies.set(c);
     return to;
   }

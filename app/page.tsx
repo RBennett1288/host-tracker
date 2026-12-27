@@ -13,7 +13,7 @@ type Item = { key: string; date: string; at: number; title: string; sub: string;
 const DAYS = 7;
 
 export default async function Home() {
-  const { region, workspace, homes, cleaners, today, minutes, syncDue } = await loadBoard();
+  const { region, workspace, me: name, homes, cleaners, today, minutes, syncDue } = await loadBoard();
   const { wholeDollars } = moneyFormat(region);
   const month = today.slice(0, 7), end = addDays(today, DAYS);
   const items: Item[] = [];
@@ -36,7 +36,6 @@ export default async function Home() {
   const when = (i: Item) => (i.date === today ? (i.at < 0 ? "Today" : fromMinutes(i.at)) : niceDate(i.date).split(" ").slice(0, daysBetween(today, i.date) < DAYS ? 1 : 3).join(" "));
   const reviews = homes.flatMap((home) => toReview(home.stays, today).map((stay) => ({ stay, home: home.name })));
   const paid = homes.reduce((n, h) => n + paidInMonth(h.stays, month), 0);
-  const name = workspace.host_name.trim();
 
   return (
     <Shell on="today" region={region} hero={<Hero tall photo={homes.find((h) => h.photo)?.photo} title={`${greeting(minutes)}${name ? `, ${name}` : ""}`} sub={`${longDate(today)}, ${plural(homes.length, "home")}`} />}>

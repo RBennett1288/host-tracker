@@ -23,6 +23,8 @@ export default function Setup({ initial, done, workspaceId, today, symbol }: Pro
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState<string | null>(null);
+  // What was already saved when this page opened, so a save can't wipe a teammate's addition.
+  const [known] = useState(() => (done ? [...initial.props, ...initial.cleaners].map((x) => x.id) : []));
   const [saving, startSave] = useTransition();
   const [ready, setReady] = useState(false);
   const errorBox = useRef<HTMLParagraphElement>(null);
@@ -69,7 +71,7 @@ export default function Setup({ initial, done, workspaceId, today, symbol }: Pro
     if (problem) return setError(problem);
     if (step < 5) return go(step + 1);
     startSave(async () => {
-      const r = await saveSetup(d);
+      const r = await saveSetup(d, workspaceId, known);
       if (r?.error) {
         if (r.step !== undefined) go(r.step);
         setError(r.error);

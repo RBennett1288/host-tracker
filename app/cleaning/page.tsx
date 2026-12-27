@@ -14,7 +14,7 @@ import { liveStays, monthCost, nextAfter, noCleaner, plural } from "@/lib/stays"
 export const metadata: Metadata = { title: "Cleaning · Host Tracker" };
 
 export default async function Page() {
-  const [{ region, workspace, homes, cleaners, team, laundry, today }, h] = await Promise.all([loadBoard(), headers()]);
+  const [{ region, workspace, isOwner, homes, cleaners, team, laundry, today }, h] = await Promise.all([loadBoard(), headers()]);
   const inviteLink = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/sign-in?cleaner=1`;
   const reach = Math.max(21, workspace.cleaner_warning_days);
   const jobs = homes.flatMap((home) => {
@@ -35,7 +35,7 @@ export default async function Page() {
           {!jobs.length && <div className="card"><p className="muted" style={{ margin: 0 }}>No cleans in the next 3 weeks.</p></div>}
         </div>
         <div>
-          <Invites hostName={workspace.host_name} team={team} homes={homes} link={inviteLink} />
+          <Invites owner={isOwner} ws={workspace.id} hostName={workspace.host_name} team={team} homes={homes} link={inviteLink} />
           <h2>From your cleaners</h2>
           {reports.map(({ r, place }) => <CloseoutCard key={r.clean_id} report={r} place={place} />)}
           {!reports.length && <div className="card"><p className="muted" style={{ margin: 0 }}>When a cleaner finishes, how the guests left it, the restock list, any damage and photos show up here.</p></div>}

@@ -123,3 +123,6 @@ a.ap-row{color:inherit;text-decoration:none}.rows .row{padding-block:12px}
 section+.go{margin-top:20px}
 .card.rows{padding-block:6px}.rows .row>span:last-child:not(:first-child),.rows .row>b{white-space:nowrap}
 @media(max-width:480px){.subtabs{gap:0;justify-content:space-between;padding-inline:10px}.subtabs button{padding:0 10px;font-size:14px}}
+.mailed{margin:8px 0 0;font-size:13px;color:var(--muted,#4d676c)}.mailed.bad{color:#b3261e}
+.mgr{border-bottom:1px solid #e3e9e8;padding-bottom:12px;margin-bottom:12px}.mgr .row{border:0}
+.mgr .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 8px}section+h2{margin-top:32px}

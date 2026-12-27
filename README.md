@@ -23,7 +23,7 @@ Supabase (Sydney) for the database, email-code sign-in and photos.
   `NEXT_PUBLIC_` variable.
 
 - Cleaners can't read any table. They only get what the functions in
-  `0005_cleaners.sql` to `0007_settings_reviews.sql` return: no guest names, booking dates, prices or notes.
+  `0005_cleaners.sql` to `0008_team.sql` return: no guest names, booking dates, prices or notes.
 - Calendar links are secret. Never log them, and only fetch from the sites listed
   in `lib/ical.ts`.
 
@@ -39,6 +39,13 @@ off at once, and taking a property off them hands back its coming cleans.
 - Closing out (`close_job`) files a report, finishes the clean and marks the ticked items low on
   the restock list. Photos go in the private `clean-photos` bucket, which only the host can open.
 - Each property starts with standard checklists (`start_checklists`). Ticks belong to one clean.
+
+## Managers and emails
+
+- The owner adds managers in Settings. A manager is a row in `managers`; accepting the invite (`/join`) links their login. `private.owns_workspace` says yes to the owner and to managers, so every table and photo rule covers both. Only the owner can add or remove managers, and nobody can change who owns a workspace.
+- Someone may run several hosts' homes. `lib/workspace.ts` picks which one is on screen, and Settings can switch. Database functions take the workspace as an argument.
+- Cleaners who have joined are emailed a calendar invite when they're given a clean, and told if it changes or is cancelled. `job_mail` holds what each cleaner was last told; `job_mail_due` compares that with who has each clean now. The app sends a few seconds after a host's change (`lib/tell.ts`), and the hourly timer catches the rest.
+- To switch emails on, set `SMTP_USER` and `SMTP_PASSWORD` in Vercel (a Gmail address and an app password), then redeploy. For another provider also set `SMTP_HOST` and `SMTP_PORT`. Without them nothing is sent and nothing is lost: once on, cleaners hear about their coming jobs.
 
 ## Look, settings and reviews
 

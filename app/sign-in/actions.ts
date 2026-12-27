@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db, KEEP_COOKIE } from "@/lib/supabase";
 
+/** Which invite link they came in by. */
+export type Door = "host" | "cleaner" | "manager";
 type Result = { error: string } | { ok: true };
 
 export async function sendCode(email: string): Promise<Result> {
@@ -22,7 +24,7 @@ export async function sendCode(email: string): Promise<Result> {
   return { error: "We couldn't send the code. Please try again in a minute." };
 }
 
-export async function checkCode(email: string, code: string, keep: boolean, cleaner = false): Promise<Result> {
+export async function checkCode(email: string, code: string, keep: boolean, to: Door = "host"): Promise<Result> {
   const jar = await cookies();
   jar.set(KEEP_COOKIE, keep ? "1" : "0", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 34560000 });
 
@@ -37,7 +39,7 @@ export async function checkCode(email: string, code: string, keep: boolean, clea
     if (error.status === 429) return { error: "Too many tries. Wait a minute, then try again." };
     return { error: "That code is wrong or has expired. Check it, or ask for a new one." };
   }
-  redirect(cleaner ? "/jobs" : "/");
+  redirect(to === "cleaner" ? "/jobs" : to === "manager" ? "/join" : "/");
 }
 
 export async function signOut() {

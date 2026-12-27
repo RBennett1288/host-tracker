@@ -55,13 +55,26 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
       </div>
       {stay.closedBy ? <div className="jdone">Closed out by {stay.closedBy}{stay.damage && <> · <b className="bad">damage reported</b></>}</div> : stay.cleaned ? <div className="jdone">Clean finished</div> : (
         <div className="jchips">
-          {(selfClean || who.host) && chip("me", "You", who.host, null, () => pick({ ...who, host: !who.host }))}
+          {(selfClean || who.host) && chip("me", stay.hostLabel, who.host, null, () => pick({ ...who, host: !who.host }))}
           {options(stay, home.team, cleaners).map((c) => chip(c.id, c.name, who.cleaner === c.id, stay.free[c.id], () => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })))}
           {!selfClean && !home.team.length && <span className="muted">Add a cleaner in Setup to give out this job.</span>}
         </div>
       )}
+      <MailNote stay={stay} who={who.cleaner} cleaners={cleaners} />
       {problem}
     </div>
+  );
+}
+
+/** Whether the cleaner has had their email and calendar invite. */
+function MailNote({ stay, who, cleaners }: { stay: Stay; who: string | null; cleaners: Person[] }) {
+  const name = cleaners.find((c) => c.id === who)?.name;
+  if (!stay.mail || !name || who !== stay.cleanerId) return null;
+  return (
+    <p className={`mailed${stay.mail === "failed" ? " bad" : ""}`}>
+      {stay.mail === "sent" ? `✓ Emailed ${name} a calendar invite` : stay.mail === "soon" ? `${name} will get an email with a calendar invite shortly`
+        : stay.mail === "waiting" ? `${name} hasn't accepted your invite yet, so hasn't been emailed` : `The email to ${name} didn't go through. We'll try again within the hour.`}
+    </p>
   );
 }
 
@@ -72,11 +85,12 @@ export function WhoPick({ stay, team, cleaners }: { stay: Stay; team: Person[]; 
     <>
       <div className="whopick">
         <span>Who&apos;s cleaning?</span>
-        <label><input type="checkbox" checked={who.host} onChange={() => pick({ ...who, host: !who.host })} /> You</label>
+        <label><input type="checkbox" checked={who.host} onChange={() => pick({ ...who, host: !who.host })} /> {stay.hostLabel}</label>
         {options(stay, team, cleaners).map((c) => (
           <label key={c.id}><input type="checkbox" checked={who.cleaner === c.id} onChange={() => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })} /> {c.name}{who.cleaner !== c.id && c.id in stay.free && (stay.free[c.id] ? " (free)" : " (can't)")}</label>
         ))}
       </div>
+      <MailNote stay={stay} who={who.cleaner} cleaners={cleaners} />
       {problem}
     </>
   );

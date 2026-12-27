@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { addDays, dayOfMonth, formatTime, minutesIn, todayIn } from "./dates";
+import { mailReady } from "./mailer";
 import { one, PLATFORMS } from "./setup";
 import { rowToStay, type BookingRow, type FeedRow, type Report, type Stay } from "./stays";
 import { loadWorkspace } from "./workspace";
@@ -14,7 +15,7 @@ export type StockItem = { id: string; property_id: string; name: string; unit: s
 /** Everything the dashboard and the property pages share. Pass a property to load only that one, in full.
  *  "everything" also loads old stays, for the money page. */
 export async function loadBoard(propertyId?: string, everything = !!propertyId) {
-  const { supabase, email, workspace, properties, cleaners } = await loadWorkspace();
+  const { supabase, email, workspace, isOwner, me, properties, cleaners } = await loadWorkspace();
   // Someone who only cleans for others has no properties of their own to show.
   if (!workspace.setup_done_at) redirect((await supabase.rpc("is_cleaner")).data ? "/jobs" : "/setup");
   const today = todayIn(workspace.time_zone);
@@ -29,16 +30,25 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
   let reports = only(supabase.from("closeouts").select("*").eq("workspace_id", workspace.id));
   if (!propertyId) reports = reports.is("acked_at", null);
 
-  const [b, f, l, s, r] = await Promise.all([
+  const [b, f, l, s, r, t] = await Promise.all([
     bookings.order("checkin", { ascending: false }).limit(1000),
     only(supabase.from("feeds").select("*").eq("workspace_id", workspace.id)),
     laundry.order("sent_on", { ascending: false }).limit(300),
     only(supabase.from("stock_items").select("*").eq("workspace_id", workspace.id)).order("created_at"),
     reports.order("clean_date", { ascending: false }).limit(50),
+    supabase.from("job_mail").select("clean_id, cleaner_id, told, error").eq("workspace_id", workspace.id).order("sent_at", { ascending: false, nullsFirst: true }).limit(500),
   ]);
-  for (const x of [b, f, l, s, r]) if (x.error) throw new Error("Could not load: " + x.error.message);
+  for (const x of [b, f, l, s, r, t]) if (x.error) throw new Error("Could not load: " + x.error.message);
 
-  const stays = (b.data as BookingRow[]).map(rowToStay);
+  const stays = (b.data as BookingRow[]).map((x) => rowToStay(x, isOwner ? "You" : workspace.host_name.trim() || "The host"));
+  // What each booked cleaner has been emailed, for the job board.
+  const mail = new Map((t.data as { clean_id: string; cleaner_id: string; told: object | null; error: string }[]).map((x) => [x.clean_id + x.cleaner_id, x]));
+  const joined = new Map(cleaners.map((c) => [c.id, !!c.user_id]));
+  for (const x of stays) {
+    if (!x.cleanerId || x.cleaned || x.checkout < today) continue;
+    const m = mail.get(x.cleanId + x.cleanerId);
+    x.mail = m?.error ? "failed" : m?.told ? "sent" : !mailReady ? "" : joined.get(x.cleanerId) ? "soon" : "waiting";
+  }
   // One missed check sorts itself out within the hour, so only raise it after three.
   const feeds = (f.data as FeedRow[]).map((x) => ({ ...x, broken: !!x.error && (!x.ok_at || Date.parse(x.ok_at) < Date.now() - 3 * 36e5) }));
   const stock = s.data as StockItem[];
@@ -79,7 +89,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
 
   return {
     region: { country: workspace.country, currency: workspace.currency, zone: workspace.time_zone },
-    supabase, email, workspace, properties, homes, today, minutes: minutesIn(workspace.time_zone), syncDue,
+    supabase, email, workspace, me, isOwner, properties, homes, today, minutes: minutesIn(workspace.time_zone), syncDue,
     cleaners: cleaners.map((c) => ({ id: c.id, name: c.name })),
     team: cleaners.map((c) => ({ id: c.id, name: c.name, email: c.email, joined: !!c.user_id, homes: c.cleaner_properties.map((x) => x.property_id) })),
     laundry: (l.data as Laundry[]).map((x) => ({ ...x, cost: x.cost == null ? null : Number(x.cost) })),

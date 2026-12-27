@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { stamp } from "@/lib/dates";
-import { requireUser } from "@/lib/supabase";
+import { loadWorkspace } from "@/lib/workspace";
 import Steps from "./Steps";
 
 export const metadata: Metadata = { title: "Guest names · Host Tracker" };
 
 export default async function Page() {
-  const { supabase, userId } = await requireUser();
-  const [{ data, error }, ws] = await Promise.all([
-    supabase.rpc("mail_status").maybeSingle<{ created_at: string; seen_at: string | null }>(),
-    supabase.from("workspaces").select("time_zone").eq("owner_id", userId).maybeSingle(),
-  ]);
-  const zone = ws.data?.time_zone ?? "Australia/Sydney";
+  const { supabase, workspace } = await loadWorkspace();
+  const { data, error } = await supabase.rpc("mail_status", { ws: workspace.id }).maybeSingle<{ created_at: string; seen_at: string | null }>();
+  const zone = workspace.time_zone;
   if (error) throw new Error("mail_status: " + error.message);
   const seen = data?.seen_at ? new Date(data.seen_at) : null;
   const late = seen && Date.now() - seen.getTime() > 26 * 36e5;
