@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Host Tracker",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6f4ef",
-    theme_color: "#f6f4ef",
+    background_color: "#fbfaf7",
+    theme_color: "#fbfaf7",
     icons: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }],
   };
 }

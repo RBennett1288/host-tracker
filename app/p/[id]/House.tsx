@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { addCode, addListItem, addStock, changeListItem, clearBought, removeRow, setStock, type ListKind } from "@/app/actions";
+import { useRegion } from "@/app/Region";
 import { useSave } from "@/app/useSave";
 import type { StockItem } from "@/lib/board";
-import { niceDate } from "@/lib/dates";
+import { dateOf, niceDate } from "@/lib/dates";
 import type { ListItem, TabProps } from "./Property";
 
 export default function House({ home, lists, codes }: TabProps) {
@@ -36,7 +37,7 @@ export default function House({ home, lists, codes }: TabProps) {
       </section>
 
       <section>
-        <h2>🔑 Keys and codes</h2>
+        <h2>Keys and codes</h2>
         <div className="card">
           <div className="rows">
             {home.entry && <div className="row"><span><strong>Getting in</strong><br /><span className="muted" style={{ whiteSpace: "pre-wrap" }}>{home.entry}</span></span></div>}
@@ -65,7 +66,7 @@ export default function House({ home, lists, codes }: TabProps) {
           {save.problem}
         </div>
         <details className="card fold">
-          <summary><span>✨ Wish list</span><b className="muted">{wish.length || ""}</b></summary>
+          <summary><span>Wish list</span><b className="muted">{wish.length || ""}</b></summary>
           <p className="muted" style={{ margin: "8px 0" }}>Nice to have one day. Tap ↑ to move one onto the buy list. On the buy list, tap ☆ to move something here.</p>
           <ul className="items">{[...wish].reverse().map((x) => <WishRow key={x.id} item={x} />)}</ul>
           <AddLine propertyId={home.id} kind="wish" placeholder="e.g. robot lawnmower" button="Add" />
@@ -73,7 +74,7 @@ export default function House({ home, lists, codes }: TabProps) {
       </section>
 
       <section>
-        <h2>🧻 Restock</h2>
+        <h2>Restock</h2>
         <div className="card">
           <p className="muted" style={{ margin: "0 0 6px" }}>Things the house always runs through. Tap − or + to update what&apos;s in the cupboard. Anything running low shows on Today.</p>
           <div className="rows stk">
@@ -107,11 +108,12 @@ function Remove({ table, id, name }: { table: "list_items" | "access_codes" | "s
 }
 
 function Reminder({ item }: { item: ListItem }) {
+  const { zone } = useRegion();
   const { busy, run, problem } = useSave();
   return (
     <div className="row" style={{ alignItems: "flex-start", opacity: busy ? 0.4 : 1 }}>
       <button type="button" className="tick" aria-label={`Done: ${item.body}`} disabled={busy} onClick={() => run(() => removeRow("list_items", item.id))} />
-      <span style={{ whiteSpace: "pre-wrap", flex: 1 }}>{item.body}<br /><span className="muted">Added {niceDate(new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date(item.created_at)))}</span>{problem}</span>
+      <span style={{ whiteSpace: "pre-wrap", flex: 1 }}>{item.body}<br /><span className="muted">Added {niceDate(dateOf(item.created_at, zone))}</span>{problem}</span>
     </div>
   );
 }

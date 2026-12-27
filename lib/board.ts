@@ -1,6 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { addDays, formatTime, minutesAU, todayAU } from "./dates";
+import { addDays, dayOfMonth, formatTime, minutesIn, todayIn } from "./dates";
 import { one, PLATFORMS } from "./setup";
 import { rowToStay, type BookingRow, type FeedRow, type Report, type Stay } from "./stays";
 import { loadWorkspace } from "./workspace";
@@ -11,17 +11,18 @@ export type Laundry = {
 };
 export type StockItem = { id: string; property_id: string; name: string; unit: string; low: number; have: number };
 
-/** Everything the dashboard and the property pages share. Pass a property to load only that one, in full. */
-export async function loadBoard(propertyId?: string) {
+/** Everything the dashboard and the property pages share. Pass a property to load only that one, in full.
+ *  "everything" also loads old stays, for the money page. */
+export async function loadBoard(propertyId?: string, everything = !!propertyId) {
   const { supabase, email, workspace, properties, cleaners } = await loadWorkspace();
   // Someone who only cleans for others has no properties of their own to show.
   if (!workspace.setup_done_at) redirect((await supabase.rpc("is_cleaner")).data ? "/jobs" : "/setup");
-  const today = todayAU();
+  const today = todayIn(workspace.time_zone);
 
   const only = <T extends { eq(column: string, value: string): T }>(q: T) => (propertyId ? q.eq("property_id", propertyId) : q);
-  let bookings = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free), closeouts(cleaner_name, damage))").eq("workspace_id", workspace.id));
+  let bookings = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free), closeouts(cleaner_name, damage, guest_condition, guest_ticks, guest_note)), guest_reviews(*)").eq("workspace_id", workspace.id));
   // The dashboard only needs current stays and what was paid this month.
-  if (!propertyId) bookings = bookings.or(`checkout.gte.${addDays(today, -8)},paid_on.gte.${today.slice(0, 7)}-01`);
+  if (!everything) bookings = bookings.or(`checkout.gte.${addDays(today, -Math.max(15, dayOfMonth(today)))},paid_on.gte.${today.slice(0, 7)}-01`);
   let laundry = only(supabase.from("laundry").select("*").eq("workspace_id", workspace.id));
   if (!propertyId) laundry = laundry.or(`status.neq.back,sent_on.gte.${today.slice(0, 7)}-01`);
 
@@ -77,7 +78,8 @@ export async function loadBoard(propertyId?: string) {
   }));
 
   return {
-    supabase, email, workspace, properties, homes, today, minutes: minutesAU(), syncDue,
+    region: { country: workspace.country, currency: workspace.currency, zone: workspace.time_zone },
+    supabase, email, workspace, properties, homes, today, minutes: minutesIn(workspace.time_zone), syncDue,
     cleaners: cleaners.map((c) => ({ id: c.id, name: c.name })),
     team: cleaners.map((c) => ({ id: c.id, name: c.name, email: c.email, joined: !!c.user_id, homes: c.cleaner_properties.map((x) => x.property_id) })),
     laundry: (l.data as Laundry[]).map((x) => ({ ...x, cost: x.cost == null ? null : Number(x.cost) })),

@@ -1,4 +1,5 @@
 import { addDays, daysBetween, niceDate, toMinutes } from "./dates.ts";
+import type { Comms, Condition } from "./review.ts";
 import { one, PLATFORMS, type One, type Platform } from "./setup.ts";
 
 // Everything the pages work out from the list of bookings.
@@ -18,7 +19,8 @@ export type BookingRow = {
   acked_at: string | null;
   cancelled_at: string | null;
   hidden: boolean;
-  cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; clean_availability?: { cleaner_id: string; free: boolean }[]; closeouts?: One<{ cleaner_name: string; damage: boolean }> }>;
+  cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; clean_availability?: { cleaner_id: string; free: boolean }[]; closeouts?: One<{ cleaner_name: string; damage: boolean; guest_condition: string; guest_ticks: string[]; guest_note: string }> }>;
+  guest_reviews?: One<{ guest_condition: string; guest_ticks: string[]; communication: string; body: string; done_at: string | null }>;
 };
 
 export type Stay = {
@@ -45,11 +47,14 @@ export type Stay = {
   cleanId: string;
   closedBy: string; // the cleaner who sent a close-out, or ""
   damage: boolean;
+  // How the cleaner found it, and the host's own review so far.
+  found: { condition: Condition; ticks: string[]; note: string } | null;
+  review: { condition: Condition; ticks: string[]; comms: Comms; body: string; done: boolean } | null;
   free: Record<string, boolean>; // what each cleaner answered, if they have
 };
 
 export function rowToStay(r: BookingRow): Stay {
-  const clean = one(r.cleans);
+  const clean = one(r.cleans), closed = one(clean?.closeouts ?? null), rev = one(r.guest_reviews ?? null);
   const from = PLATFORMS.find((p) => p.key === r.source)?.label ?? "";
   return {
     id: r.id,
@@ -73,8 +78,10 @@ export function rowToStay(r: BookingRow): Stay {
     cleanerId: clean?.cleaner_id ?? null,
     cleaned: !!clean?.done_at,
     cleanId: clean?.id ?? "",
-    closedBy: one(clean?.closeouts ?? null)?.cleaner_name ?? "",
-    damage: !!one(clean?.closeouts ?? null)?.damage,
+    closedBy: closed?.cleaner_name ?? "",
+    damage: !!closed?.damage,
+    found: closed ? { condition: closed.guest_condition as Condition, ticks: closed.guest_ticks, note: closed.guest_note } : null,
+    review: rev && { condition: rev.guest_condition as Condition, ticks: rev.guest_ticks, comms: rev.communication as Comms, body: rev.body, done: !!rev.done_at },
     free: Object.fromEntries((clean?.clean_availability ?? []).map((a) => [a.cleaner_id, a.free])),
   };
 }
@@ -122,9 +129,10 @@ export const FEED_LABEL = Object.fromEntries(PLATFORMS.map((p) => [p.key, p.labe
 export type Report = {
   clean_id: string; property_id: string; cleaner_name: string; clean_date: string; restock: string[];
   damage: boolean; damage_text: string; notes: string; photos: string[]; acked_at: string | null;
+  guest_condition: Condition; guest_ticks: string[]; guest_note: string;
 };
 
-export type Alert = { key: string; icon: string; title: string; text: string; tab: "today" | "bookings" | "clean" | "house" };
+export type Alert = { key: string; icon: string; title: string; text: string; date: string; tab: "today" | "bookings" | "clean" | "house" };
 
 /** The "Needs attention" list for one property. */
 export function alertsFor(o: {
@@ -135,34 +143,32 @@ export function alertsFor(o: {
   const add = (a: Alert) => list.push(a);
   for (const [a, b] of clashes(live)) {
     if (b.checkout < o.today) continue;
-    add({ key: `x${a.id}${b.id}`, icon: "🚨", title: "Double booking", text: ` at ${o.name}: ${a.name} (${niceDate(a.checkin)}) and ${b.name} (${niceDate(b.checkin)}) overlap`, tab: "bookings" });
+    add({ date: b.checkin, key: `x${a.id}${b.id}`, icon: "🚨", title: "Double booking", text: ` at ${o.name}: ${a.name} (${niceDate(a.checkin)}) and ${b.name} (${niceDate(b.checkin)}) overlap`, tab: "bookings" });
   }
   for (const s of live) {
     const away = daysBetween(o.today, s.checkout);
     if (away >= 0 && away < o.warningDays && noCleaner(s)) {
-      add({ key: `c${s.id}`, icon: "🧹", title: "No cleaner", text: ` for ${o.name} · ${niceDate(s.checkout)}, ${away ? `${away} day${away === 1 ? "" : "s"} away` : "today"} (${s.name} checks out)`, tab: "clean" });
+      add({ date: s.checkout, key: `c${s.id}`, icon: "🧹", title: "No cleaner", text: ` for ${o.name} · ${niceDate(s.checkout)}, ${away ? `${away} day${away === 1 ? "" : "s"} away` : "today"} (${s.name} checks out)`, tab: "clean" });
     }
     if (away >= 0 && away < Math.max(14, o.warningDays) && !s.cleaned) {
       const w = cleanWindow(o.times, s, nextAfter(live, s));
-      if (w.tight) add({ key: `t${s.id}`, icon: "⏱️", title: "Tight changeover", text: ` at ${o.name} · ${niceDate(s.checkout)}: only ${w.gap}h between guests, a clean takes ${o.times.cleanHours}h`, tab: "clean" });
+      if (w.tight) add({ date: s.checkout, key: `t${s.id}`, icon: "⏱️", title: "Tight changeover", text: ` at ${o.name} · ${niceDate(s.checkout)}: only ${w.gap}h between guests, a clean takes ${o.times.cleanHours}h`, tab: "clean" });
     }
-    if (s.isNew && s.checkout >= o.today) add({ key: `n${s.id}`, icon: "🆕", title: "New booking", text: ` at ${o.name}: ${s.name}, ${niceDate(s.checkin)}`, tab: "today" });
+    if (s.isNew && s.checkout >= o.today) add({ date: o.today, key: `n${s.id}`, icon: "🆕", title: "New booking", text: ` at ${o.name}: ${s.name}, ${niceDate(s.checkin)}`, tab: "today" });
   }
   for (const s of o.stays) {
-    if (s.cancelled && !s.hidden && s.isNew && s.checkout >= o.today) add({ key: `z${s.id}`, icon: "❌", title: "Booking cancelled", text: ` at ${o.name}: ${s.name}, ${niceDate(s.checkin)}`, tab: "today" });
+    if (s.cancelled && !s.hidden && s.isNew && s.checkout >= o.today) add({ date: o.today, key: `z${s.id}`, icon: "❌", title: "Booking cancelled", text: ` at ${o.name}: ${s.name}, ${niceDate(s.checkin)}`, tab: "today" });
   }
   for (const r of o.reports ?? []) {
-    if (r.damage && !r.acked_at) add({ key: `d${r.clean_id}`, icon: "🔨", title: "Damage reported", text: ` at ${o.name} · ${niceDate(r.clean_date)}: ${r.damage_text}`, tab: "clean" });
+    if (r.damage && !r.acked_at) add({ date: o.today, key: `d${r.clean_id}`, icon: "🔨", title: "Damage reported", text: ` at ${o.name} · ${niceDate(r.clean_date)}: ${r.damage_text}`, tab: "clean" });
   }
   for (const f of o.feeds) {
-    if (f.broken) add({ key: `f${f.platform}`, icon: "📅", title: `${FEED_LABEL[f.platform]} calendar`, text: ` for ${o.name}: ${f.error}`, tab: "bookings" });
+    if (f.broken) add({ date: o.today, key: `f${f.platform}`, icon: "📅", title: `${FEED_LABEL[f.platform]} calendar`, text: ` for ${o.name}: ${f.error}`, tab: "bookings" });
   }
-  if (o.outOfStock.length) add({ key: "s", icon: "🛒", title: "Out of stock", text: ` at ${o.name}: ${o.outOfStock.join(", ")}`, tab: "house" });
+  if (o.outOfStock.length) add({ date: o.today, key: "s", icon: "🛒", title: "Out of stock", text: ` at ${o.name}: ${o.outOfStock.join(", ")}`, tab: "house" });
   return list;
 }
 
-export const dollars = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-export const wholeDollars = (n: number) => "$" + Math.round(n).toLocaleString("en-AU");
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Paid and expected payouts, grouped by month for the Money tab. */
@@ -197,3 +203,15 @@ export const whoText = (s: Stay, cleaners: { id: string; name: string }[]) =>
 /** What laundry sent this month comes to. */
 export const monthCost = (rows: { sent_on: string; cost: number | null }[], today: string) =>
   rows.reduce((sum, x) => sum + (x.sent_on.startsWith(today.slice(0, 7)) ? (x.cost ?? 0) : 0), 0);
+
+/** How full a month is, as a percentage of every home's nights. */
+export function filled(homes: Stay[][], month: string): number {
+  const first = `${month}-01`, [y, m] = month.split("-").map(Number), nights = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const end = addDays(first, nights);
+  const taken = homes.reduce((n, stays) => {
+    const set = new Set<string>();
+    for (const s of liveStays(stays)) for (let d = s.checkin > first ? s.checkin : first; d < s.checkout && d < end; d = addDays(d, 1)) set.add(d);
+    return n + set.size;
+  }, 0);
+  return homes.length ? Math.round((taken / (nights * homes.length)) * 100) : 0;
+}

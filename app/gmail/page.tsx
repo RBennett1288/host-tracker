@@ -1,20 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { stamp } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase";
 import Steps from "./Steps";
 
 export const metadata: Metadata = { title: "Guest names · Host Tracker" };
 
 export default async function Page() {
-  const { supabase } = await requireUser();
-  const { data, error } = await supabase.rpc("mail_status").maybeSingle<{ created_at: string; seen_at: string | null }>();
+  const { supabase, userId } = await requireUser();
+  const [{ data, error }, ws] = await Promise.all([
+    supabase.rpc("mail_status").maybeSingle<{ created_at: string; seen_at: string | null }>(),
+    supabase.from("workspaces").select("time_zone").eq("owner_id", userId).maybeSingle(),
+  ]);
+  const zone = ws.data?.time_zone ?? "Australia/Sydney";
   if (error) throw new Error("mail_status: " + error.message);
   const seen = data?.seen_at ? new Date(data.seen_at) : null;
   const late = seen && Date.now() - seen.getTime() > 26 * 36e5;
-  const when = seen && new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(seen);
+  const when = seen && stamp(data!.seen_at!, zone);
   return (
-    <>
-      <p><Link href="/" className="ap-link">← Back to your properties</Link></p>
+    <main className="wrap">
+      <p><Link href="/settings" className="ap-back">Back to settings</Link></p>
       <h1 className="su-h">Guest names from Gmail</h1>
       <p className="muted su-p">Airbnb&apos;s calendar only shares dates. Its confirmation emails have the guest&apos;s name, numbers and your payout. A small helper in your own Google account can send those here every hour.</p>
       <div className="su-card">
@@ -28,6 +33,6 @@ export default async function Page() {
         <p className="muted su-p">It can read your email but not send, change or delete it. It only looks for Airbnb&apos;s &ldquo;Reservation confirmed&rdquo; emails, and we keep just the name, guest numbers, pets and payout. It never writes over something you typed.</p>
       </div>
       <Steps again={!!data} />
-    </>
+    </main>
   );
 }

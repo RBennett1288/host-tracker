@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { sampleDraft, toPayload } from "../lib/setup.ts";
-import { todayAU, addDays } from "../lib/dates.ts";
+import { todayIn, addDays } from "../lib/dates.ts";
 
 const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
-const day = (n) => addDays(todayAU(), n);
+const day = (n) => addDays(todayIn("Australia/Sydney"), n);
 const opts = { auth: { persistSession: false } };
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties", "bookings", "cleans",
-  "feeds", "laundry", "list_items", "access_codes", "stock_items", "clean_availability", "checklist_items", "clean_ticks", "closeouts"];
+  "feeds", "laundry", "list_items", "access_codes", "stock_items", "clean_availability", "checklist_items", "clean_ticks", "closeouts", "guest_reviews"];
 
 test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
   assert.match(TEST_URL, /127\.0\.0\.1|localhost/);
@@ -35,7 +35,7 @@ test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
     payload.cleaners = cleaners.map((c) => ({ id: randomUUID(), name: c.name, email: c.email, property_ids: c.both ? [one, two] : [two] }));
     await ok(db.rpc("save_setup", { payload }));
     const book = async (pid, from, to, more = {}) => {
-      const b = await ok(db.from("bookings").insert({ workspace_id: ws, property_id: pid, guest_name: "Secret Guest", notes: "secret note", payout: 987, checkin: day(from), checkout: day(to), guests: 4, ...more }).select("id").single());
+      const b = await ok(db.from("bookings").insert({ workspace_id: ws, property_id: pid, guest_name: "Secret Guest", notes: "secret note", payout: 98765.43, checkin: day(from), checkout: day(to), guests: 4, ...more }).select("id").single());
       return { booking: b.id, clean: (await ok(db.from("cleans").select("id").eq("booking_id", b.id).single())).id };
     };
     const give = (clean, i) => ok(db.from("cleans").update({ cleaner_id: i === null ? null : payload.cleaners[i].id }).eq("id", clean).select().single());
@@ -75,7 +75,7 @@ test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
     assert.deepEqual(await ids(tia), [atTwo.clean]);
     assert.deepEqual(await ids(zoe), [theirs.clean]);
     const all = JSON.stringify(await home(jess));
-    for (const secret of ["Secret", "987", "4321", "note", "payout", "fee"]) assert.ok(!all.includes(secret), secret);
+    for (const secret of ["Secret", "98765", "Lockbox 4321", "note", "payout", "fee"]) assert.ok(!all.includes(secret), secret);
     const [first] = (await home(jess)).jobs;
     assert.deepEqual([first.same, first.next_guests, first.next_dog, first.guests, first.dog, first.mine], [true, 6, true, 4, false, false]);
   });
@@ -99,7 +99,7 @@ test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
     const s = await sheet(jess, today.clean);
     assert.equal(s.entry, "Lockbox 4321");
     assert.equal((await sheet(jess, soon.clean)).entry, null);
-    assert.ok(!JSON.stringify(s).includes("Secret") && !JSON.stringify(s).includes("987"));
+    assert.ok(!JSON.stringify(s).includes("Secret") && !JSON.stringify(s).includes("98765"));
     assert.equal(await sheet(tia, today.clean), null);
     assert.equal(await sheet(zoe, today.clean), null);
     assert.ok((await home(tia)).jobs.some((j) => j.id === far.clean && j.mine), "booked jobs show however far off");

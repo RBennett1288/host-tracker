@@ -3,10 +3,10 @@
 const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Today on the Australian east coast, wherever the server happens to be. */
-export function todayAU(): string {
+/** Today in a time zone, wherever the server happens to be. */
+export function todayIn(zone: string): string {
   return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Australia/Sydney",
+    timeZone: zone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -52,9 +52,9 @@ export const dayOfMonth = (iso: string) => +iso.slice(8);
 export const weekdayLetter = (iso: string) => "SMTWTFS"[weekday(iso)];
 export const monthName = (iso: string) => MN[+iso.slice(5, 7) - 1];
 
-/** Minutes since midnight on the Australian east coast. */
-export function minutesAU(): number {
-  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Australia/Sydney", hour: "2-digit", minute: "2-digit" })
+/** Minutes since midnight in a time zone. */
+export function minutesIn(zone: string): number {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit" })
     .format(new Date()).split(":").map(Number);
   return h * 60 + m;
 }
@@ -69,6 +69,15 @@ export function monthSpan(from: string, to: string): string {
   if (a === z) return a;
   return `${from.slice(0, 4) === to.slice(0, 4) ? monthName(from) : a} – ${z}`;
 }
+
+/** "Sun, 27 Dec, 3:05 pm", for "last checked" notes. */
+export const stamp = (at: string, zone: string) =>
+  new Intl.DateTimeFormat("en-AU", { timeZone: zone, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(at));
+/** The date an exact moment falls on. */
+export const dateOf = (at: string, zone: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(at));
+export const longDate = (iso: string) =>
+  new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(iso + "T00:00:00Z")).replace(",", "");
+export const longMonth = (iso: string) => new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", month: "long" }).format(new Date(iso.slice(0, 7) + "-01T00:00:00Z"));
 
 export const isDate = (t: unknown): t is string =>
   typeof t === "string" && /^20\d{2}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t + "T00:00:00Z")) && fromDayNumber(dayNumber(t)) === t;

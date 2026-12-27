@@ -7,6 +7,7 @@ export type Job = {
   guests: number | null; dog: boolean;
   same: boolean; next_guests: number | null; next_dog: boolean;
   mine: boolean; closed: boolean; free: boolean | null; host: string;
+  today: string; zone: string; // where the property is
 };
 export type Invite = { id: string; name: string; host: string; properties: string[] };
 export type CleanerHome = { names: string[]; invites: Invite[]; jobs: Job[] };

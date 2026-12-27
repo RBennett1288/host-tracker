@@ -26,11 +26,11 @@ export default function Cleaning({ home, today, cleaners, bin, laundry, items, t
       <div id="cleanAlert">
         {stay ? (
           <div className="alert hot nextclean">
-            <strong>🧹 {away < 0 ? "Unfinished clean" : "Next clean"}: {niceDate(stay.checkout)} ({whenText(away)})</strong><br />
+            <strong>{away < 0 ? "Unfinished clean" : "Next clean"}: {niceDate(stay.checkout)} ({whenText(away)})</strong><br />
             {stay.name} out by {home.checkoutText}. {next ? (same ? `${next.name} in from ${home.checkinText} the same day.` : `${next.name} arrives ${niceDate(next.checkin)} at ${home.checkinText}.`) : "No next booking yet."}
             {cleanWindow(home.times, stay, next).tight && <><br /><span className="jwarn">Only {cleanWindow(home.times, stay, next).gap}h between guests, a clean takes {home.times.cleanHours}h</span></>}
             <WhoPick key={stay.id} stay={stay} team={home.team} cleaners={cleaners} />
-            {next && <div className="towels one">🛁 <strong>Next booking -</strong> {next.guests ? `${plural(next.guests, "guest")} · ${plural(next.guests, "set")} of towels` : "guests not set"}{next.dog && " · 🐕 dog"}</div>}
+            {next && <div className="towels one"><strong>Next booking -</strong> {next.guests ? `${plural(next.guests, "guest")} · ${plural(next.guests, "set")} of towels` : "guests not set"}{next.dog && " · 🐕 dog"}</div>}
             {bin?.night === stay.checkout && (
               <div className="binnight">
                 <div className="bins2">{bin.bins.map((k) => <BinIcon key={k} kind={k} />)}</div>
@@ -43,7 +43,7 @@ export default function Cleaning({ home, today, cleaners, bin, laundry, items, t
             {problem}
           </div>
         ) : (
-          <div className="alert hot nextclean"><strong>🧹 No cleans to do</strong><br />Cleans appear here by themselves, one for each check-out.</div>
+          <div className="alert hot nextclean"><strong>No cleans to do</strong><br />Cleans appear here by themselves, one for each check-out.</div>
         )}
       </div>
 

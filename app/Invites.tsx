@@ -17,8 +17,8 @@ export default function Invites({ hostName, team, homes, link }: {
   const waiting = team.filter((c) => !c.joined);
   if (!waiting.length) return null;
   return (
-    <div className="pf-sec">
-      <h3>✉️ Invite your cleaners</h3>
+    <div className="invites">
+      <h2>Invite your cleaners</h2>
       {editing ? (
         <form onSubmit={(e) => { e.preventDefault(); run(() => saveHostName(name), () => setEditing(false)); }}>
           <label className="su-f">Your name, as your cleaners know you

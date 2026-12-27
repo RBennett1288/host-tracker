@@ -16,9 +16,9 @@ const HOURS = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5", "6", "7", "8
 const WARN_DAYS = ["3", "5", "7", "10", "14", "21", "30"];
 const DRAFT_KEY = "ht-setup-draft-v1";
 
-type Props = { initial: SetupDraft; done: boolean; workspaceId: string; today: string };
+type Props = { initial: SetupDraft; done: boolean; workspaceId: string; today: string; symbol: string };
 
-export default function Setup({ initial, done, workspaceId, today }: Props) {
+export default function Setup({ initial, done, workspaceId, today, symbol }: Props) {
   const [d, setD] = useState(initial);
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
@@ -112,7 +112,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
   const link = { type: "text", inputMode: "url", autoCapitalize: "none", autoCorrect: "off", placeholder: "https://" } as const;
 
   return (
-    <div>
+    <main className="wrap setup">
       <div className="su-head">
         <span className="lg-logo">H</span>
         <div>
@@ -136,6 +136,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
                 patch(sampleDraft(newId, today));
             }}>Fill with sample details</button>
           )}
+          {!done && <p className="muted su-p">Not in Australia? <a href="/settings">Set your country and currency first</a>.</p>}
           {d.props.map((p, i) => (
             <div className="su-card" key={p.id}>
               <h3>
@@ -162,7 +163,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
                     {HOURS.map((h) => <option key={h} value={h}>{h} {h === "1" ? "hour" : "hours"}</option>)}
                   </select>
                 </label>
-                <label className="su-f">Cleaning fee guests pay ($)
+                <label className="su-f">Cleaning fee guests pay ({symbol})
                   {text(p.cleanFee, (v) => setProp(p.id, { cleanFee: v }), { ...money, placeholder: "e.g. 150" })}
                 </label>
               </div>
@@ -259,7 +260,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
       {step === 2 && (
         <div className="su-card">
           <h3>Who cleans your properties?</h3>
-          <p className="muted su-p">You can email each cleaner an invite from the home page once you finish. They only see their cleaning jobs, never bookings or money.</p>
+          <p className="muted su-p">You can email each cleaner an invite from the Cleaning page once you finish. They only see their cleaning jobs, never bookings or money.</p>
           {d.cleaners.map((c) => (
             <div key={c.id}>
               <div className="su-g2 su-row">
@@ -294,7 +295,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
             <input type="checkbox" checked={d.selfClean} onChange={(e) => patch({ selfClean: e.target.checked })} /> I do some cleans myself too
           </label>
           <div className="su-g2">
-            <label className="su-f">Cleaner pay ($ per hour){text(d.rate, (v) => patch({ rate: v }), { ...money, placeholder: "e.g. 45" })}</label>
+            <label className="su-f">Cleaner pay ({symbol} per hour){text(d.rate, (v) => patch({ rate: v }), { ...money, placeholder: "e.g. 45" })}</label>
             <label className="su-f">Warn me if no cleaner is booked
               <select value={d.deadline} onChange={(e) => patch({ deadline: e.target.value })}>
                 {WARN_DAYS.map((x) => <option key={x} value={x}>{x} days before</option>)}
@@ -317,7 +318,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
               <label className="su-f">Laundry name{text(d.laundry.name, (v) => patch({ laundry: { ...d.laundry, name: v } }), { placeholder: "e.g. Byron Linen Co." })}</label>
               <div className="su-g2">
                 <label className="su-f">Phone or email{text(d.laundry.contact, (v) => patch({ laundry: { ...d.laundry, contact: v } }))}</label>
-                <label className="su-f">Cost per bag ($){text(d.laundry.cost, (v) => patch({ laundry: { ...d.laundry, cost: v } }), money)}</label>
+                <label className="su-f">Cost per bag ({symbol}){text(d.laundry.cost, (v) => patch({ laundry: { ...d.laundry, cost: v } }), money)}</label>
               </div>
               <p className="muted su-p">You&apos;ll get a laundry tracker: bags sent, when they&apos;re due back, and what it&apos;s costing.</p>
             </>
@@ -346,7 +347,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
           <div className="su-card">
             <h3>Money (optional)</h3>
             <div className="su-g2">
-              <label className="su-f">Mortgage or rent ($){text(d.money.mortgage, (v) => patch({ money: { ...d.money, mortgage: v } }), money)}</label>
+              <label className="su-f">Mortgage or rent ({symbol}){text(d.money.mortgage, (v) => patch({ money: { ...d.money, mortgage: v } }), money)}</label>
               <label className="su-f">Due day of the month{text(d.money.due, (v) => patch({ money: { ...d.money, due: v } }), { ...count, min: 1, max: 31 })}</label>
             </div>
           </div>
@@ -364,7 +365,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
           <ul className="su-list">
             {d.props.map((p) => (
               <li key={p.id}>
-                <b>{p.name}</b>{p.town && ` · ${p.town}`} · {p.cleanHrs}h clean{p.cleanFee && ` · $${p.cleanFee} fee`} · bins {DAYS[p.bins.day]}{p.photoPath && " · photo added"}
+                <b>{p.name}</b>{p.town && ` · ${p.town}`} · {p.cleanHrs}h clean{p.cleanFee && ` · ${symbol}${p.cleanFee} fee`} · bins {DAYS[p.bins.day]}{p.photoPath && " · photo added"}
               </li>
             ))}
             {cleaners.map((c) => (
@@ -386,7 +387,7 @@ export default function Setup({ initial, done, workspaceId, today }: Props) {
         </button>
       </div>
       {!done && step < 5 && <p className="su-saved">Your answers are kept on this phone until you finish.</p>}
-    </div>
+    </main>
   );
 }
 

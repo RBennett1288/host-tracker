@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { useSave } from "@/app/useSave";
 import { shrink } from "@/lib/shrink";
+import GuestCheck, { type Found } from "@/app/GuestCheck";
 import { addCleanPhoto, closeJob } from "../actions";
 
 const MAX = 10;
 type Photo = { key: string; url: string; blob: Blob; path?: string };
 
 export default function CloseOut({ id, folder, property, host, stock }: { id: string; folder: string; property: string; host: string; stock: string[] }) {
+  const [found, setFound] = useState<Found>({ condition: "", ticks: [] });
+  const [guestNote, setGuestNote] = useState("");
   const [low, setLow] = useState<string[]>([]);
   const [other, setOther] = useState("");
   const [damage, setDamage] = useState(false);
@@ -45,7 +48,7 @@ export default function CloseOut({ id, folder, property, host, stock }: { id: st
       }
       paths.push(p.path);
     }
-    return closeJob(id, { restock: [...low, ...other.split(",")], damage, damageText, notes, photos: paths });
+    return closeJob(id, { restock: [...low, ...other.split(",")], damage, damageText, notes, photos: paths, ...found, guestNote });
   });
 
   return (
@@ -53,20 +56,24 @@ export default function CloseOut({ id, folder, property, host, stock }: { id: st
       <div className="card">
         <form className="coform ap-close" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <h4>Close out: {property}</h4>
-          <span className="co-l">🛒 What needs restocking?</span>
+          <span className="co-l">How did the guests leave it?</span>
+          <GuestCheck name="How did the guests leave it?" value={found} onChange={setFound} />
+          <input type="text" maxLength={300} aria-label="Anything else about the guests" placeholder="Anything else? (optional)" value={guestNote} onChange={(e) => setGuestNote(e.target.value)} />
+          <span className="muted">Only {host} sees this.</span>
+          <span className="co-l">What needs restocking?</span>
           {stock.length > 0 && (
             <div className="co-chk">
               {stock.map((x, i) => <label key={i}><input type="checkbox" checked={low.includes(x)} onChange={(e) => setLow(e.target.checked ? [...low, x] : low.filter((y) => y !== x))} /> {x}</label>)}
             </div>
           )}
           <input type="text" maxLength={400} aria-label="Anything else to restock" placeholder={`${stock.length ? "Anything else? " : ""}e.g. sponges, bin liners`} value={other} onChange={(e) => setOther(e.target.value)} />
-          <span className="co-l">⚠️ Any damage?</span>
+          <span className="co-l">Any damage?</span>
           <div className="co-chk">
             <label><input type="radio" name="dm" checked={!damage} onChange={() => setDamage(false)} /> No damage</label>
             <label><input type="radio" name="dm" checked={damage} onChange={() => setDamage(true)} /> Yes, report it</label>
           </div>
           {damage && <textarea rows={3} required maxLength={1000} aria-label="What's damaged and where?" placeholder="What's damaged and where?" value={damageText} onChange={(e) => setDamageText(e.target.value)} />}
-          <span className="co-l">📷 Photos</span>
+          <span className="co-l">Photos</span>
           {photos.length < MAX && (
             <label className="co-photo">Tap to add photos
               <input type="file" accept="image/*" multiple className="ap-file" disabled={busy} onChange={(e) => { add([...(e.target.files ?? [])]); e.target.value = ""; }} />

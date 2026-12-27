@@ -1,13 +1,12 @@
 import Link from "next/link";
 
-export default function Nav({ homes, on }: { homes: { id: string; name: string }[]; on?: string }) {
+/** Switches between homes. Hidden when there's only one. */
+export default function Nav({ homes, on, base }: { homes: { id: string; name: string }[]; on?: string; base: "/p/" | "/bookings?home=" }) {
+  if (homes.length < 2) return null;
   return (
-    <nav className="pswitch" aria-label="Properties">
-      <Link href="/" className={on ? "" : "on"} aria-current={on ? undefined : "page"}>🏘️ All properties</Link>
-      {homes.map((p) => (
-        <Link key={p.id} href={`/p/${p.id}`} className={on === p.id ? "on" : ""} aria-current={on === p.id ? "page" : undefined}>{p.name}</Link>
-      ))}
-      <Link href="/setup" className="su-redo">Setup</Link>
+    <nav className="pswitch" aria-label="Homes">
+      {base !== "/p/" && <Link href="/bookings" className={on ? "" : "on"} aria-current={on ? undefined : "page"}>All homes</Link>}
+      {homes.map((p) => <Link key={p.id} href={base + p.id} className={on === p.id ? "on" : ""} aria-current={on === p.id ? "page" : undefined}>{p.name}</Link>)}
     </nav>
   );
 }

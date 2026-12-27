@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { isDate, niceDate, todayAU } from "@/lib/dates";
+import { isDate, niceDate, todayIn } from "@/lib/dates";
+import { readSettings, type SettingsForm } from "@/lib/region";
+import { cleanTicks, isComms, isCondition, type Comms, type Condition } from "@/lib/review";
 import { rowToStay, type BookingRow } from "@/lib/stays";
 import { requireUser } from "@/lib/supabase";
 import { runSync } from "@/lib/sync";
@@ -27,8 +29,8 @@ function number(x: unknown, max: number, whole = false, min = 0): number | null 
 
 async function mine() {
   const { supabase, userId } = await requireUser();
-  const { data } = await supabase.from("workspaces").select("id").eq("owner_id", userId).maybeSingle();
-  return { supabase, ws: data?.id as string };
+  const { data } = await supabase.from("workspaces").select("id, time_zone").eq("owner_id", userId).maybeSingle();
+  return { supabase, ws: data?.id as string, today: todayIn(data?.time_zone ?? "Australia/Sydney") };
 }
 
 type Outcome = { error: { code: string; message: string } | null; data?: unknown[] | null };
@@ -111,9 +113,9 @@ export async function ackBooking(id: string): Promise<Result> {
 }
 
 export async function setPaid(id: string, paid: boolean): Promise<Result> {
-  const { supabase } = await mine();
+  const { supabase, today } = await mine();
   if (!isId(id)) return { error: FAILED };
-  return finish("setPaid", await supabase.from("bookings").update({ paid_on: paid ? todayAU() : null }).eq("id", id).select("id"));
+  return finish("setPaid", await supabase.from("bookings").update({ paid_on: paid ? today : null }).eq("id", id).select("id"));
 }
 
 // ---- cleans
@@ -151,6 +153,24 @@ export async function ackCloseout(cleanId: string): Promise<Result> {
   return finish("ackCloseout", await supabase.from("closeouts").update({ acked_at: new Date().toISOString() }).eq("clean_id", cleanId).select("clean_id"));
 }
 
+/** A review the host has checked. Done means posted, or they chose to skip it. */
+export async function saveReview(bookingId: string, f: { condition: Condition; ticks: string[]; comms: Comms; body: string; done: boolean }): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(bookingId) || !isCondition(f.condition) || !isComms(f.comms)) return { error: FAILED };
+  const now = new Date().toISOString();
+  return finish("saveReview", await supabase.from("guest_reviews").upsert({
+    booking_id: bookingId, workspace_id: ws, guest_condition: f.condition, guest_ticks: cleanTicks(f.ticks), communication: f.comms,
+    body: text(f.body, 1000), done_at: f.done === true ? now : null, updated_at: now,
+  }).select("booking_id"));
+}
+
+export async function saveSettings(f: SettingsForm): Promise<Result> {
+  const { supabase, ws } = await mine();
+  const r = readSettings(f);
+  if ("error" in r) return r;
+  return finish("saveSettings", await supabase.from("workspaces").update(r.row).eq("id", ws).select("id"));
+}
+
 // ---- calendars
 
 export async function syncNow(): Promise<Result & { ok?: number; failed?: number }> {
@@ -185,7 +205,7 @@ export async function makeHelper(): Promise<Result & { script?: string }> {
 // ---- laundry
 
 export async function addLaundry(f: { propertyId: string; label: string; bags: string; items: string; sentOn: string; dueOn: string; cost: string }): Promise<Result> {
-  const { supabase, ws } = await mine();
+  const { supabase, ws, today } = await mine();
   const bags = number(f.bags, 99, true, 1), cost = number(f.cost, 99999);
   if (!isId(f.propertyId)) return { error: FAILED };
   if (!text(f.label, 120)) return { error: "Say which guest or clean it's from." };
@@ -195,14 +215,14 @@ export async function addLaundry(f: { propertyId: string; label: string; bags: s
   if (f.dueOn < f.sentOn) return { error: "The back-by date is before the pickup." };
   return finish("addLaundry", await supabase.from("laundry").insert({
     workspace_id: ws, property_id: f.propertyId, label: text(f.label, 120), bags, cost,
-    items: text(f.items, 300) || "Linen and towels", sent_on: f.sentOn, due_on: f.dueOn, status: f.sentOn > todayAU() ? "booked" : "out",
+    items: text(f.items, 300) || "Linen and towels", sent_on: f.sentOn, due_on: f.dueOn, status: f.sentOn > today ? "booked" : "out",
   }).select("id"));
 }
 
 export async function moveLaundry(id: string, to: "out" | "back"): Promise<Result> {
-  const { supabase } = await mine();
+  const { supabase, today } = await mine();
   if (!isId(id) || (to !== "out" && to !== "back")) return { error: FAILED };
-  return finish("moveLaundry", await supabase.from("laundry").update(to === "out" ? { status: to, sent_on: todayAU() } : { status: to }).eq("id", id).select("id"));
+  return finish("moveLaundry", await supabase.from("laundry").update(to === "out" ? { status: to, sent_on: today } : { status: to }).eq("id", id).select("id"));
 }
 
 // ---- lists on the Property tab

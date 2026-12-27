@@ -40,7 +40,7 @@ async function download(platform: Platform, link: string): Promise<string> {
 export async function runSync(supabase: SupabaseClient, token: string) {
   const { data, error } = await supabase.rpc("sync_feeds", { token });
   if (error) throw new Error("sync_feeds: " + error.message);
-  const feeds = data as { property_id: string; platform: Platform; url: string }[];
+  const feeds = data as { property_id: string; platform: Platform; url: string; zone: string }[];
 
   const result = { ok: 0, failed: 0 };
   const byProperty = Map.groupBy(feeds, (f) => f.property_id);
@@ -49,7 +49,7 @@ export async function runSync(supabase: SupabaseClient, token: string) {
       try {
         const text = await download(f.platform, f.url);
         try {
-          return { events: parseCalendar(text, f.platform), problem: "" };
+          return { events: parseCalendar(text, f.platform, f.zone), problem: "" };
         } catch {
           throw new Problem("That link opened, but it isn't a calendar. Copy the calendar (iCal) link again.");
         }

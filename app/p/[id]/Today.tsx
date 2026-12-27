@@ -3,16 +3,18 @@
 import { useState } from "react";
 import { ackBooking } from "@/app/actions";
 import BinIcon from "@/app/BinIcon";
+import { useMoney, useRegion } from "@/app/Region";
 import { useSave } from "@/app/useSave";
 import { BINS } from "@/lib/bins";
 import { daysBetween, niceDate, whenText } from "@/lib/dates";
-import { alertsFor, dollars, liveStays, nextClean, nextDue, nextIn, payoutDate, payouts, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import { alertsFor, liveStays, nextClean, nextDue, nextIn, payoutDate, payouts, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
 import type { TabProps } from "./Property";
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const span = (s: Stay) => `${niceDate(s.checkin)} → ${niceDate(s.checkout)} · ${plural(s.nights, "night")}${s.guests ? ` · ${plural(s.guests, "guest")}` : ""}`;
 
 export default function Today({ home, today, cleaners, bin, mortgage, lists, warningDays, go }: TabProps) {
+  const { dollars } = useMoney(), { country } = useRegion();
   const [show, setShow] = useState<"" | "receipt" | "bins">("");
   const live = liveStays(home.stays);
   const next = nextIn(live, today), clean = nextClean(live, today), now = stayingNow(live, today);
@@ -53,10 +55,10 @@ export default function Today({ home, today, cleaners, bin, mortgage, lists, war
       {fresh.map((s) => <NewStay key={s.id} stay={s} open={() => go("bookings", s.id)} />)}
       {show !== "bins" && bin && binDays <= 1 && binCard}
       {alerts.map((a) => (
-        <div key={a.key} className="talert">{a.icon} <strong>{a.title}</strong>{a.text}. <button type="button" className="ap-link" onClick={() => go(a.tab)}>{a.tab === "clean" ? "Open the clean" : "Open Bookings"}</button></div>
+        <div key={a.key} className="talert"><strong>{a.title}</strong>{a.text}. <button type="button" className="ap-link" onClick={() => go(a.tab)}>{a.tab === "clean" ? "Open the clean" : "Open Bookings"}</button></div>
       ))}
       {late.map((s) => (
-        <div key={s.id} className="talert">💸 <strong>Payout not ticked off:</strong> {dollars(s.payout!)} for {s.name}, expected {niceDate(payoutDate(s))}. <button type="button" className="ap-link" onClick={() => go("money")}>Check it</button></div>
+        <div key={s.id} className="talert"><strong>Payout not ticked off:</strong> {dollars(s.payout!)} for {s.name}, expected {niceDate(payoutDate(s))}. <button type="button" className="ap-link" onClick={() => go("money")}>Check it</button></div>
       ))}
 
       {next ? (
@@ -76,13 +78,13 @@ export default function Today({ home, today, cleaners, bin, mortgage, lists, war
 
       {low.length > 0 && (
         <details className="card restock">
-          <summary><span>🛒 Items to restock</span><b>{plural(low.length, "item")}</b></summary>
-          <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>Tap <b>Coles</b> to find that item on Coles and add it to your cart.</p>
+          <summary><span>Items to restock</span><b>{plural(low.length, "item")}</b></summary>
+          {country === "AU" && <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>Tap <b>Coles</b> to find that item on Coles and add it to your cart.</p>}
           <div className="rows">
             {low.map((x) => (
               <div className="row" key={x.id}>
                 <span>{x.name}<br /><small style={{ color: "var(--bad)", fontWeight: 600 }}>{x.have ? `Low · ${x.have} left` : "Out"}</small></span>
-                <a className="coles" target="_blank" rel="noopener noreferrer" href={`https://www.coles.com.au/search/products?q=${encodeURIComponent(x.name)}`}>Coles ›</a>
+                {country === "AU" && <a className="coles" target="_blank" rel="noopener noreferrer" href={`https://www.coles.com.au/search/products?q=${encodeURIComponent(x.name)}`}>Coles ›</a>}
               </div>
             ))}
           </div>
@@ -104,6 +106,7 @@ export default function Today({ home, today, cleaners, bin, mortgage, lists, war
 }
 
 function NewStay({ stay, open }: { stay: Stay; open: () => void }) {
+  const { dollars } = useMoney();
   const { busy, run, problem } = useSave();
   return (
     <div className={`tnew${stay.cancelled ? " ap-gone" : ""}`} aria-busy={busy}>
@@ -119,16 +122,16 @@ function NewStay({ stay, open }: { stay: Stay; open: () => void }) {
 }
 
 function CopyList({ names }: { names: string[] }) {
-  const [label, setLabel] = useState("📋 Copy shopping list");
+  const [label, setLabel] = useState("Copy shopping list");
   return (
     <button type="button" className="ghost small" onClick={async () => {
       try {
-        await navigator.clipboard.writeText("Coles list:\n" + names.map((n) => "• " + n).join("\n"));
+        await navigator.clipboard.writeText("Shopping list:\n" + names.map((n) => "• " + n).join("\n"));
         setLabel("✓ Copied");
       } catch {
         setLabel("Couldn't copy");
       }
-      setTimeout(() => setLabel("📋 Copy shopping list"), 2000);
+      setTimeout(() => setLabel("Copy shopping list"), 2000);
     }}>{label}</button>
   );
 }

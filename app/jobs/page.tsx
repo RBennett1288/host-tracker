@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { todayAU } from "@/lib/dates";
+import { Hero } from "../Coast";
+import { longDate, minutesIn, todayIn } from "@/lib/dates";
+import { greeting } from "@/lib/region";
 import { requireUser } from "@/lib/supabase";
 import { signOut } from "../sign-in/actions";
 import { startHosting } from "./actions";
@@ -19,32 +21,28 @@ export default async function Page() {
   const { names, invites, jobs } = mine.data as CleanerHome;
   const booked = jobs.filter((j) => j.mine), open = jobs.filter((j) => !j.mine);
   const showHost = new Set(jobs.map((j) => j.host)).size > 1;
-  const today = todayAU();
+  const zone = jobs[0]?.zone ?? "Australia/Sydney";
   const hosting = !!ws.data?.setup_done_at;
 
   return (
-    <div id="pf">
-      <div className="lg-top">
-        <span className="lg-logo sm">H</span><b>Host Tracker</b>
-        <form action={signOut} style={{ marginLeft: "auto" }}><button type="submit" className="lg-out">Sign out</button></form>
-      </div>
-      {names.length > 0 && <h2 className="pf-h">Hi {names[0]}</h2>}
-      <p className="pf-date">Signed in as {email}</p>
-      {hosting && <p><Link href="/" className="ap-link">← Your own properties</Link></p>}
+    <>
+    <Hero title={`${greeting(minutesIn(zone))}${names[0] ? `, ${names[0]}` : ""}`} sub={longDate(todayIn(zone))} />
+    <main className="wrap jobs">
+      {hosting && <p><Link href="/" className="ap-link">Go to your own properties</Link></p>}
 
       {invites.map((i) => <InviteCard key={i.id} invite={i} />)}
 
       {names.length > 0 ? (
         <>
           <div className="pf-sec">
-            <h3>✅ Your jobs ({booked.length})</h3>
-            {booked.map((j) => <JobRow key={j.id} job={j} showHost={showHost} today={today} />)}
+            <h3>Your jobs ({booked.length})</h3>
+            {booked.map((j) => <JobRow key={j.id} job={j} showHost={showHost} />)}
             {!booked.length && <p className="muted" style={{ margin: 0 }}>No jobs booked yet.</p>}
           </div>
           <div className="pf-sec">
-            <h3>📋 Open jobs ({open.length})</h3>
+            <h3>Open jobs ({open.length})</h3>
             <p className="muted" style={{ fontSize: 13, margin: "-4px 0 10px" }}>The next 3 weeks. Tap if you can do it. Your host picks who gets each job.</p>
-            {open.map((j) => <JobRow key={j.id} job={j} showHost={showHost} today={today} />)}
+            {open.map((j) => <JobRow key={j.id} job={j} showHost={showHost} />)}
             {!open.length && <p className="muted" style={{ margin: 0 }}>No open jobs right now.</p>}
           </div>
         </>
@@ -60,6 +58,11 @@ export default async function Page() {
           <button type="submit">I have my own properties to set up</button>
         </form>
       )}
-    </div>
+      <form action={signOut} className="home-out">
+        <p>Signed in as {email}</p>
+        <button type="submit">Sign out</button>
+      </form>
+    </main>
+    </>
   );
 }

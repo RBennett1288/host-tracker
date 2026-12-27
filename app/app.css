@@ -6,7 +6,7 @@ button:disabled{opacity:.55;cursor:default}
 .su-f input[type=date]{appearance:none;-webkit-appearance:none;min-height:46px}
 .su-p{color:var(--muted)}
 .su-h{font-size:24px;margin:6px 0 2px}
-.su-err{background:#f7ebe7;border:1px solid #ead3cc;border-radius:12px;padding:10px 12px;margin:0 0 12px}
+.su-err{background:#fdece7;border:1px solid #f6cfc4;border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .su-photo:focus-within{outline:2px solid var(--accent)}
 .su-photo input{position:absolute;opacity:0;width:1px;height:1px}
 .su-nav button{min-height:50px}
@@ -34,7 +34,7 @@ button:disabled{opacity:.55;cursor:default}
 
 /* dashboard and property pages: demo rows that are now real links and buttons */
 .pf-sec .pf-alert,.pf-sec .pf-card{display:block;text-decoration:none;color:inherit}
-.pf-sec .pf-alert{color:#9a4f42}
+.pf-sec .pf-alert{color:#a8341f}
 .pf-sec .pf-card{cursor:pointer}
 .pf-bar{text-decoration:none}
 .jc{min-height:36px}
@@ -47,10 +47,10 @@ button.ap-row{width:100%;background:none;border-radius:0;color:var(--ink);font-w
 button.ap-row>span:last-child{text-align:right}
 .ap-bad{color:var(--bad)}
 .ap-link{display:inline;background:none;border-radius:0;padding:4px 0;color:var(--accent);font-size:14px;font-weight:600;text-decoration:underline;text-align:left}
-.talert .ap-link{color:#9a4f42;font-size:15px;font-weight:700;padding:0}
-.tnew .ap-link{grid-column:1 / -1;color:#3e5641}
-.tnew.ap-gone{background:#f7ebe7;border-color:#ead3cc;color:#9a4f42}
-.tnew.ap-gone .tnew-tag,.tnew.ap-gone .tnew-ack{color:#9a4f42;border-color:#ead3cc}
+.talert .ap-link{color:#a8341f;font-size:15px;font-weight:700;padding:0}
+.tnew .ap-link{grid-column:1 / -1;color:#17573d}
+.tnew.ap-gone{background:#fdece7;border-color:#f6cfc4;color:#a8341f}
+.tnew.ap-gone .tnew-tag,.tnew.ap-gone .tnew-ack{color:#a8341f;border-color:#f6cfc4}
 .ap-err{color:var(--bad);font-size:14px;font-weight:600;margin:8px 0 0}
 .ap-sync{background:var(--sky);color:var(--accent);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin:0 0 14px}
 .ap-soon{margin:0 0 14px;font-size:14px;color:var(--muted)}

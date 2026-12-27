@@ -268,6 +268,11 @@ export type WorkspaceRow = {
   mortgage_due_day: number | null;
   setup_done_at: string | null;
   host_name: string;
+  country: string;
+  currency: string;
+  time_zone: string;
+  tax_name: string;
+  tax_rate: number | null;
 };
 export type PropertyRow = {
   id: string;

@@ -23,7 +23,7 @@ Supabase (Sydney) for the database, email-code sign-in and photos.
   `NEXT_PUBLIC_` variable.
 
 - Cleaners can't read any table. They only get what the functions in
-  `0005_cleaners.sql` and `0006_closeouts.sql` return: no guest names, booking dates, prices or notes.
+  `0005_cleaners.sql` to `0007_settings_reviews.sql` return: no guest names, booking dates, prices or notes.
 - Calendar links are secret. Never log them, and only fetch from the sites listed
   in `lib/ical.ts`.
 
@@ -39,6 +39,12 @@ off at once, and taking a property off them hands back its coming cleans.
 - Closing out (`close_job`) files a report, finishes the clean and marks the ticked items low on
   the restock list. Photos go in the private `clean-photos` bucket, which only the host can open.
 - Each property starts with standard checklists (`start_checklists`). Ticks belong to one clean.
+
+## Look, settings and reviews
+
+- `app/Shell.tsx` is the frame and menu (top on a computer, bottom on a phone). `app/look.css` holds the look; `demo.css` is the original demo's layout with its colours changed.
+- Country, currency, time zone and tax live on the workspace. "Today" always means the host's own today: `todayIn(zone)` in the app, `private.today(workspace)` in the database. Money goes through `lib/region.ts`.
+- Closing out can include a guest check. `lib/review.ts` turns those ticks into a draft review. It only says what was ticked, and problems are left out unless the host chooses to mention them. Nothing is posted automatically.
 
 ## Calendar imports
 

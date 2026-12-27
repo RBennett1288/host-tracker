@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cleanTicks, isCondition, type Condition } from "@/lib/review";
 import { requireUser } from "@/lib/supabase";
 import type { Result } from "../actions";
 
@@ -43,13 +44,14 @@ export async function addCleanPhoto(form: FormData): Promise<{ path: string } | 
   return { path };
 }
 
-export type CloseOutForm = { restock: string[]; damage: boolean; damageText: string; notes: string; photos: string[] };
+export type CloseOutForm = { restock: string[]; damage: boolean; damageText: string; notes: string; photos: string[]; condition: Condition; ticks: string[]; guestNote: string };
 export async function closeJob(clean: string, f: CloseOutForm): Promise<Result> {
   const lines = (x: unknown, max: number) => (Array.isArray(x) ? x.filter((t): t is string => typeof t === "string").slice(0, max) : []);
   const words = (x: unknown) => (typeof x === "string" ? x.trim().slice(0, 1000) : "");
   if (f.damage && !words(f.damageText)) return { error: "Say what's damaged and where." };
   return call("close_job", {
     clean, restock: lines(f.restock, 100), damage: f.damage === true, damage_text: words(f.damageText), notes: words(f.notes), photos: lines(f.photos, 10),
+    guest_condition: isCondition(f.condition) ? f.condition : "", guest_ticks: cleanTicks(f.ticks), guest_note: words(f.guestNote).slice(0, 300),
   }, "This job can't be closed out any more. Ask your host.");
 }
 /** Used by the host's checklists too. No item means untick the whole list. */

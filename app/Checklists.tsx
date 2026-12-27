@@ -7,8 +7,8 @@ import type { CheckItem } from "./jobs/types";
 import { useSave } from "./useSave";
 
 const LISTS = [
-  { kind: "quick", title: "⚡ Quick clean (every changeover)", note: "" },
-  { kind: "deep", title: "✨ Deep clean", note: "Do everything in the quick clean, plus:" },
+  { kind: "quick", title: "Quick clean (every changeover)", note: "" },
+  { kind: "deep", title: "Deep clean", note: "Do everything in the quick clean, plus:" },
 ] as const;
 
 /** The two lists for one clean. The host can also change them (pass the property). */

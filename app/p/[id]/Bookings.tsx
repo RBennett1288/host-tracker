@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { deleteBooking, hideBooking, saveBooking, syncNow, type BookingForm } from "@/app/actions";
 import { WhoPick } from "@/app/JobCard";
+import { useMoney, useRegion } from "@/app/Region";
 import { useSave } from "@/app/useSave";
 import type { Home, Person } from "@/lib/board";
-import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, toMinutes, weekday, weekdayLetter, whenText } from "@/lib/dates";
-import { cleanWindow, dollars, FEED_LABEL, liveStays, nextAfter, noCleaner, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, stamp, toMinutes, weekday, weekdayLetter, whenText } from "@/lib/dates";
+import { cleanWindow, FEED_LABEL, liveStays, nextAfter, noCleaner, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
 import type { TabProps } from "./Property";
 
 const DAYS = 28, W = 46;
 const FILTERS = [["all", "All"], ["week", "This week"], ["dog", "🐕 Dog"], ["same", "Same-day changeover"], ["nobody", "No one cleaning"]] as const;
 
-export default function Bookings({ home, today, minutes, cleaners, opened }: TabProps & { opened: string }) {
+export default function Bookings({ home, today, minutes, cleaners, opened }: Pick<TabProps, "home" | "today" | "minutes" | "cleaners"> & { opened: string }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
   const [jump, setJump] = useState({ id: opened, n: 0 });
   useEffect(() => { if (opened) setJump((j) => ({ id: opened, n: j.n + 1 })); }, [opened]);
@@ -101,13 +102,14 @@ function NowCard({ stay, home, today, minutes, open }: { stay: Stay; home: Home;
 
 function Feeds({ home }: { home: Home }) {
   const { busy, run, problem } = useSave();
+  const { zone } = useRegion();
   const [note, setNote] = useState("");
   if (!home.linked.length) return <p className="muted ap-feeds">Paste your Airbnb, Booking.com or Stayz calendar link in <a href="/setup">Setup</a> to bring bookings in by themselves.</p>;
   return (
     <div className="ap-feeds">
       {home.linked.map((key) => {
         const f = home.feeds.find((x) => x.platform === key);
-        const ok = f?.ok_at && new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(f.ok_at));
+        const ok = f?.ok_at && stamp(f.ok_at, zone);
         return <p key={key} className={f?.error ? "ap-err" : "muted"}><b>{FEED_LABEL[key]}</b> · {f?.error ? `${f.error}${ok ? ` Last worked ${ok}.` : ""}` : ok ? `up to date, ${ok}` : "not checked yet"}</p>;
       })}
       <button type="button" className="ghost small" disabled={busy} onClick={() => {
@@ -117,7 +119,7 @@ function Feeds({ home }: { home: Home }) {
           if (!r.error && !r.failed) setNote("Checked just now.");
           return r;
         });
-      }}>{busy ? "Checking…" : "🔄 Check now"}</button> {note && <span className="muted" role="status">{note}</span>}
+      }}>{busy ? "Checking…" : "Check now"}</button> {note && <span className="muted" role="status">{note}</span>}
       {problem}
       {home.linked.includes("airbnb") && <p className="muted">Want guest names filled in for you? <a href="/gmail">Connect Gmail</a></p>}
     </div>
@@ -155,6 +157,7 @@ function Row({ stay, next, home, cleaners, today, jump, startOpen }: {
 function StayCard({ stay, next, home, cleaners, today, past }: {
   stay: Stay; next?: Stay; home: Home; cleaners: Person[]; today: string; past?: boolean;
 }) {
+  const { dollars, symbol } = useMoney();
   const [editing, setEditing] = useState(false);
   const { busy, run, problem } = useSave();
   const inDays = daysBetween(today, stay.checkin), outDays = daysBetween(today, stay.checkout);
@@ -172,7 +175,7 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
         : <div className="cd stay"><b>{outDays}</b><span>{outDays === 0 ? "checks out today" : `day${outDays === 1 ? "" : "s"} until check-out`}</span></div>)}
       <div className="bk-top">
         <div className="bk-name">{stay.name}{stay.dog && " 🐕"}</div>
-        <div className="bk-money">{stay.payout ? dollars(stay.payout) : <span className="muted">$ –</span>}</div>
+        <div className="bk-money">{stay.payout ? dollars(stay.payout) : <span className="muted">{symbol} –</span>}</div>
       </div>
       <div className="bk-dates">{niceDate(stay.checkin)} → {niceDate(stay.checkout)}</div>
       <div className="bk-facts">
@@ -188,7 +191,7 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
       )}
       {!past && (
         <div className={`clean${gap === 0 ? " hot" : gap !== null && gap <= 2 ? " warm" : ""}`}>
-          <div className="cl-top"><b>🧹 Clean {niceDate(stay.checkout)}</b><span className="cl-have">{gap === null ? "No rush" : gap === 0 ? `⚠️ ${w.gap} hour${w.gap === 1 ? "" : "s"} to clean` : `${plural(gap, "day")} to clean`}</span></div>
+          <div className="cl-top"><b>Clean {niceDate(stay.checkout)}</b><span className="cl-have">{gap === null ? "No rush" : gap === 0 ? `⚠️ ${w.gap} hour${w.gap === 1 ? "" : "s"} to clean` : `${plural(gap, "day")} to clean`}</span></div>
           {stay.name} out by {home.checkoutText} · {next
             ? <>{next.name}{next.dog && " 🐕"} in {gap === 0 ? `from ${home.checkinText} the same day` : `${niceDate(next.checkin)}, ${home.checkinText}`}</>
             : "no next booking yet"} <span className="muted">({whenText(outDays)})</span>
@@ -198,7 +201,7 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
       {stay.notes && <div className="bk-notes">{stay.notes}</div>}
       <div className="ap-acts">
         {stay.from && <span className="muted">From {stay.from}</span>}
-        {!stay.cancelled && <button type="button" className="ghost small" onClick={() => setEditing(true)}>✏️ Edit</button>}
+        {!stay.cancelled && <button type="button" className="ghost small" onClick={() => setEditing(true)}>Edit</button>}
         {stay.source === "manual"
           ? <button type="button" className="ghost small" disabled={busy} onClick={() => confirm(`Delete ${stay.name}'s booking? This can't be undone.`) && run(() => deleteBooking(stay.id))}>Delete</button>
           : !past && <button type="button" className="ghost small" disabled={busy} onClick={() => confirm("Hide these dates? Use this when it's you blocking the calendar, not a guest. You can bring it back later.") && run(() => hideBooking(stay.id, true))}>Not a guest</button>}
@@ -240,6 +243,7 @@ function BookingFields({ home, stay, done, cancel }: { home: Home; stay?: Stay; 
   });
   const { busy, run, problem } = useSave();
   const set = (part: Partial<BookingForm>) => setF({ ...f, ...part });
+  const { symbol } = useMoney();
   const imported = !!stay && stay.source !== "manual";
   return (
     <form className="grid2" onSubmit={(e) => { e.preventDefault(); run(() => saveBooking(f), done); }}>
@@ -251,7 +255,7 @@ function BookingFields({ home, stay, done, cancel }: { home: Home; stay?: Stay; 
             <label className="f">Check-out<input type="date" required min={f.checkin ? addDays(f.checkin, 1) : undefined} value={f.checkout} onChange={(e) => set({ checkout: e.target.value })} /></label>
           </>}
       <label className="f">Guests<input type="number" min="1" max="99" inputMode="numeric" value={f.guests} onChange={(e) => set({ guests: e.target.value })} /></label>
-      <label className="f">Payout ($)<input type="number" min="0" step="0.01" inputMode="decimal" value={f.payout} onChange={(e) => set({ payout: e.target.value })} /></label>
+      <label className="f">Payout ({symbol})<input type="number" min="0" step="0.01" inputMode="decimal" value={f.payout} onChange={(e) => set({ payout: e.target.value })} /></label>
       {!stay && (
         <div className="whopick full">
           <span>Who&apos;s cleaning?</span>

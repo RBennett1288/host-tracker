@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Coast from "../Coast";
 import { checkCode, sendCode } from "./actions";
 
 const LENGTH = 6;
@@ -38,7 +39,7 @@ export default function SignIn({ cleaner }: { cleaner: boolean }) {
     });
 
   return (
-    <div className="lg-phone">
+    <main className="signin"><Coast /><div className="lg-phone">
       <div className="lg-brand">
         <span className="lg-logo">H</span>
         <div>
@@ -83,6 +84,6 @@ export default function SignIn({ cleaner }: { cleaner: boolean }) {
           <button type="button" className="lg-link" onClick={() => { setSent(false); setError(""); setMessage(""); }}>Use a different email</button>
         </form>
       )}
-    </div>
+    </div></main>
   );
 }

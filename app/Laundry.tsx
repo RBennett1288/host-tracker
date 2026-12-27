@@ -3,19 +3,21 @@
 import { useState } from "react";
 import type { Laundry } from "@/lib/board";
 import { addDays, niceDate } from "@/lib/dates";
-import { monthCost, plural, wholeDollars } from "@/lib/stays";
+import { monthCost, plural } from "@/lib/stays";
 import { addLaundry, moveLaundry, removeRow } from "./actions";
+import { useMoney } from "./Region";
 import { useSave } from "./useSave";
 
 const STATUS = {
-  booked: ["Pickup booked", "#8a9e99"],
-  out: ["At the laundry", "#7f948f"],
-  back: ["Back ✓", "#57735a"],
+  booked: ["Pickup booked", "#54707a"],
+  out: ["At the laundry", "#0d6470"],
+  back: ["Back ✓", "#1f7a55"],
 } as const;
 
 export function LaundryRow({ row, today, home }: { row: Laundry; today: string; home?: string }) {
+  const { wholeDollars, symbol } = useMoney();
   const { busy, run, problem } = useSave();
-  const [label, colour] = row.status === "out" && row.due_on < today ? ["Overdue", "#a65446"] : STATUS[row.status];
+  const [label, colour] = row.status === "out" && row.due_on < today ? ["Overdue", "#b93a24"] : STATUS[row.status];
   return (
     <div className="ld-row">
       <div style={{ flex: 1 }}>
@@ -26,7 +28,7 @@ export function LaundryRow({ row, today, home }: { row: Laundry; today: string; 
       </div>
       <div className="ld-r">
         <span className="ld-st" style={{ background: colour }}>{label}</span>
-        <b>{row.cost == null ? "$ –" : wholeDollars(row.cost)}</b>
+        <b>{row.cost == null ? `${symbol} –` : wholeDollars(row.cost)}</b>
         {row.status !== "back" && (
           <button type="button" className="ghost small" disabled={busy} onClick={() => run(() => moveLaundry(row.id, row.status === "booked" ? "out" : "back"))}>
             {row.status === "booked" ? "Picked up" : "Mark back"}
@@ -45,6 +47,7 @@ export function LaundrySection({ propertyId, rows, today, name, bagCost }: {
   propertyId: string; rows: Laundry[]; today: string; name: string; bagCost: number | null;
 }) {
   const blank = { label: "", bags: "2", items: "", sentOn: today, dueOn: addDays(today, 2), cost: "" };
+  const { wholeDollars, symbol } = useMoney();
   const [f, setF] = useState(blank);
   const [open, setOpen] = useState(false);
   const { busy, run, problem } = useSave();
@@ -72,7 +75,7 @@ export function LaundrySection({ propertyId, rows, today, name, bagCost }: {
             <label className="f full">What&apos;s in it<input type="text" maxLength={300} placeholder="e.g. 4 sheet sets, 10 towels" {...box("items")} /></label>
             <label className="f">Pickup<input type="date" required {...box("sentOn")} /></label>
             <label className="f">Back by<input type="date" required {...box("dueOn")} /></label>
-            <label className="f full">Cost ($)<input type="number" step="0.01" min="0" inputMode="decimal" placeholder={usual ? `Usually ${usual}` : "e.g. 80"} {...box("cost")} /></label>
+            <label className="f full">Cost ({symbol})<input type="number" step="0.01" min="0" inputMode="decimal" placeholder={usual ? `Usually ${usual}` : "e.g. 80"} {...box("cost")} /></label>
             <button type="submit" className="full" disabled={busy}>{busy ? "Saving…" : "Save pickup"}</button>
           </form>
           {problem}

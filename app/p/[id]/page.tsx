@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import AutoSync from "@/app/AutoSync";
+import { Hero } from "@/app/Coast";
 import Nav from "@/app/Nav";
+import Shell from "@/app/Shell";
 import { nextBinNight } from "@/lib/bins";
 import { loadBoard } from "@/lib/board";
 import { rowToProperty } from "@/lib/setup";
@@ -16,7 +18,7 @@ export default async function Page({ params, searchParams }: {
   const board = await loadBoard(id);
   const home = board.homes.find((h) => h.id === id);
   if (!home) notFound();
-  const { supabase, workspace, today } = board;
+  const { supabase, workspace, today } = board, listing = home.links[0];
 
   const [lists, codes, items, ticks] = await Promise.all([
     supabase.from("list_items").select("id, kind, body, done_at, created_at").eq("property_id", id).order("created_at", { ascending: false }).limit(500),
@@ -28,8 +30,12 @@ export default async function Page({ params, searchParams }: {
 
   const money = (n: number | null) => (n == null ? null : Number(n));
   return (
-    <>
-      <Nav homes={board.homes} on={id} />
+    <Shell region={board.region} hero={
+      <Hero photo={home.photo} title={home.name} sub={[home.town, home.facts].filter(Boolean).join(" · ")}>
+        {listing && <a className="hero-link" href={listing.url} target="_blank" rel="noopener noreferrer">View on {listing.label === "Booking" ? "your site" : listing.label}</a>}
+      </Hero>
+    }>
+      <Nav homes={board.homes} on={id} base="/p/" />
       <AutoSync due={board.syncDue} first={!home.stays.length} />
       <Property
         key={id}
@@ -48,6 +54,6 @@ export default async function Page({ params, searchParams }: {
         items={items.data!}
         ticks={ticks.data!}
       />
-    </>
+    </Shell>
   );
 }

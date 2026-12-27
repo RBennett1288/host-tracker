@@ -3,8 +3,9 @@
 import { useOptimistic } from "react";
 import type { Person } from "@/lib/board";
 import { fromMinutes, niceDate } from "@/lib/dates";
-import { cleanWindow, plural, whoText, wholeDollars, type Stay, type Times } from "@/lib/stays";
+import { cleanWindow, plural, whoText, type Stay, type Times } from "@/lib/stays";
 import { setCleaner } from "./actions";
+import { useMoney } from "./Region";
 import { useSave } from "./useSave";
 
 /** The people who could do this clean: the property's cleaners, plus whoever already has it. */
@@ -26,6 +27,7 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
   home: { name: string; times: Times; cleanFee: number | null; team: Person[] };
   stay: Stay; next?: Stay; cleaners: Person[]; selfClean: boolean; rate: number | null;
 }) {
+  const { wholeDollars } = useMoney();
   const { who, pick, problem } = usePick(stay);
   const w = cleanWindow(home.times, stay, next);
   const [day, ...date] = niceDate(stay.checkout).split(" ");
@@ -51,7 +53,7 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
         </div>
         <span className={`who${name ? "" : " bad"}`}>{name || "Unassigned"}</span>
       </div>
-      {stay.closedBy ? <div className="jdone">📋 Closed out by {stay.closedBy}{stay.damage && <> · <b className="bad">damage reported</b></>}</div> : stay.cleaned ? <div className="jdone">✅ Clean finished</div> : (
+      {stay.closedBy ? <div className="jdone">Closed out by {stay.closedBy}{stay.damage && <> · <b className="bad">damage reported</b></>}</div> : stay.cleaned ? <div className="jdone">Clean finished</div> : (
         <div className="jchips">
           {(selfClean || who.host) && chip("me", "You", who.host, null, () => pick({ ...who, host: !who.host }))}
           {options(stay, home.team, cleaners).map((c) => chip(c.id, c.name, who.cleaner === c.id, stay.free[c.id], () => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })))}
