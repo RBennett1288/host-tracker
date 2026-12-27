@@ -1,4 +1,4 @@
-import { addDays, daysBetween, niceDate, toMinutes } from "./dates.ts";
+import { addDays, dateOf, daysBetween, niceDate, toMinutes } from "./dates.ts";
 import type { Comms, Condition } from "./review.ts";
 import { one, PLATFORMS, type One, type Platform } from "./setup.ts";
 
@@ -8,6 +8,8 @@ export type BookingRow = {
   id: string;
   property_id: string;
   source: "manual" | Platform;
+  ref?: string;
+  created_at?: string;
   guest_name: string;
   checkin: string;
   checkout: string;
@@ -27,6 +29,10 @@ export type Stay = {
   id: string;
   propertyId: string;
   source: "manual" | Platform;
+  ref: string; // the booking site's own code, if known
+  createdAt: string;
+  bookedOn: string; // the day it first showed up here
+  firstImport: boolean; // already in the calendar when it was linked
   from: string; // "Airbnb", or "" when typed in
   name: string; // what to call them
   typedName: string;
@@ -55,13 +61,17 @@ export type Stay = {
   free: Record<string, boolean>; // what each cleaner answered, if they have
 };
 
-export function rowToStay(r: BookingRow, hostLabel = "You"): Stay {
+export function rowToStay(r: BookingRow, hostLabel = "You", zone = "Australia/Sydney"): Stay {
   const clean = one(r.cleans), closed = one(clean?.closeouts ?? null), rev = one(r.guest_reviews ?? null);
   const from = PLATFORMS.find((p) => p.key === r.source)?.label ?? "";
   return {
     id: r.id,
     propertyId: r.property_id,
     source: r.source,
+    ref: r.ref ?? "",
+    createdAt: r.created_at ?? "",
+    bookedOn: r.created_at ? dateOf(r.created_at, zone) : "",
+    firstImport: r.source !== "manual" && !!r.acked_at && r.acked_at === r.created_at,
     from,
     name: r.guest_name || (from ? `${from} guest` : "Guest"),
     typedName: r.guest_name,

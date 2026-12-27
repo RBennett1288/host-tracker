@@ -40,7 +40,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
   ]);
   for (const x of [b, f, l, s, r, t]) if (x.error) throw new Error("Could not load: " + x.error.message);
 
-  const stays = (b.data as BookingRow[]).map((x) => rowToStay(x, isOwner ? "You" : workspace.host_name.trim() || "The host"));
+  const stays = (b.data as BookingRow[]).map((x) => rowToStay(x, isOwner ? "You" : workspace.host_name.trim() || "The host", workspace.time_zone));
   // What each booked cleaner has been emailed, for the job board.
   const mail = new Map((t.data as { clean_id: string; cleaner_id: string; told: object | null; error: string }[]).map((x) => [x.clean_id + x.cleaner_id, x]));
   const joined = new Map(cleaners.map((c) => [c.id, !!c.user_id]));

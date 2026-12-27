@@ -7,6 +7,7 @@ import { isDate, niceDate, todayIn } from "@/lib/dates";
 import { readSettings, type SettingsForm } from "@/lib/region";
 import { cleanTicks, isComms, isCondition, type Comms, type Condition } from "@/lib/review";
 import { rowToStay, type BookingRow } from "@/lib/stays";
+import { readTemplate, type Info, type TemplateForm } from "@/lib/messages";
 import { mailReady, sendTest } from "@/lib/mailer";
 import { runSync } from "@/lib/sync";
 import { siteUrl, tellCleaners } from "@/lib/tell";
@@ -171,6 +172,48 @@ export async function saveReview(bookingId: string, f: { condition: Condition; t
     booking_id: bookingId, workspace_id: ws, guest_condition: f.condition, guest_ticks: cleanTicks(f.ticks), communication: f.comms,
     body: text(f.body, 1000), done_at: f.done === true ? now : null, updated_at: now,
   }).select("booking_id"));
+}
+
+// ---- messages to guests
+
+export async function saveTemplate(f: TemplateForm, on: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (on !== ws) return { error: MOVED };
+  if (f.id && !isId(f.id)) return { error: FAILED };
+  const r = readTemplate(f);
+  if ("error" in r) return r;
+  const table = supabase.from("message_templates");
+  return finish("saveTemplate", f.id ? await table.update(r.row).eq("id", f.id).eq("workspace_id", ws).select("id") : await table.insert({ ...r.row, workspace_id: ws }).select("id"));
+}
+
+export async function deleteTemplate(id: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  return finish("deleteTemplate", await supabase.from("message_templates").delete().eq("id", id).select("id"));
+}
+
+/** Only notes that it's dealt with. The app never sends anything to a guest itself. */
+export async function markMessage(bookingId: string, templateId: string, about: string, skipped: boolean): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(bookingId) || !isId(templateId) || !isDate(about)) return { error: FAILED };
+  return finish("markMessage", await supabase.from("message_log").upsert({
+    booking_id: bookingId, template_id: templateId, workspace_id: ws, for_date: about, skipped: skipped === true, sent_at: new Date().toISOString(),
+  }).select("booking_id"));
+}
+
+export async function unmarkMessage(bookingId: string, templateId: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(bookingId) || !isId(templateId)) return { error: FAILED };
+  return finish("unmarkMessage", await supabase.from("message_log").delete().eq("booking_id", bookingId).eq("template_id", templateId).select("booking_id"));
+}
+
+export async function saveGuestInfo(propertyId: string, f: Info): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(propertyId)) return { error: FAILED };
+  return finish("saveGuestInfo", await supabase.from("guest_info").upsert({
+    property_id: propertyId, workspace_id: ws, address: text(f.address, 200), getting_in: text(f.getting_in, 1000), wifi_name: text(f.wifi_name, 80),
+    wifi_password: text(f.wifi_password, 80), parking: text(f.parking, 500), good_to_know: text(f.good_to_know, 1000),
+  }).select("property_id"));
 }
 
 export async function saveSettings(f: SettingsForm, on: string): Promise<Result> {

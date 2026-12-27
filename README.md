@@ -53,6 +53,13 @@ off at once, and taking a property off them hands back its coming cleans.
 - Country, currency, time zone and tax live on the workspace. "Today" always means the host's own today: `todayIn(zone)` in the app, `private.today(workspace)` in the database. Money goes through `lib/region.ts`.
 - Closing out can include a guest check. `lib/review.ts` turns those ticks into a draft review. It only says what was ticked, and problems are left out unless the host chooses to mention them. Nothing is posted automatically.
 
+## Messages to guests
+
+- `/messages` lists what to send today, filled in for each guest. Nothing is ever sent by the app: the host copies a message, sends it in the booking site, and taps "I've sent it".
+- `lib/messages.ts` fills in templates and works out what's due. Blanks show as `[address]` and block copying. If a booking's dates move, a message already sent is due again.
+- "When they book" skips stays that were already in a calendar when it was first linked.
+- `guest_info` holds what guests need for each home (address, getting in, Wi-Fi). Only the host and managers can read it. `message_log` records that a message was sent, not its words.
+
 ## Calendar imports
 
 A timer in Supabase (`0003_hourly_import.sql`) calls `/api/sync` every hour, once per

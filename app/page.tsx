@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { addDays, daysBetween, longDate, longMonth, niceDate, fromMinutes, toMinutes } from "@/lib/dates";
 import { loadBoard } from "@/lib/board";
+import { loadMessages } from "@/lib/outbox";
 import { greeting, moneyFormat } from "@/lib/region";
 import { reviewDaysLeft, toReview } from "@/lib/review";
 import { alertsFor, filled, liveStays, nextIn, paidInMonth, plural, stayingNow, whoText } from "@/lib/stays";
@@ -13,7 +14,9 @@ type Item = { key: string; date: string; at: number; title: string; sub: string;
 const DAYS = 7;
 
 export default async function Home() {
-  const { region, workspace, me: name, homes, cleaners, today, minutes, syncDue } = await loadBoard();
+  const board = await loadBoard();
+  const { region, workspace, me: name, homes, cleaners, today, minutes, syncDue } = board;
+  const { now: toSend } = await loadMessages(board);
   const { wholeDollars } = moneyFormat(region);
   const month = today.slice(0, 7), end = addDays(today, DAYS);
   const items: Item[] = [];
@@ -69,6 +72,12 @@ export default async function Home() {
         </div>
         <div>
           <h2>Ready for you</h2>
+          {toSend.length > 0 && (
+            <Link href="/messages" className="card msg-n">
+              <span><b>{plural(toSend.length, "message")} to send</b><small>{toSend.slice(0, 2).map((m) => `${m.template.title} for ${m.stay.name}`).join(", ")}{toSend.length > 2 && `, and ${toSend.length - 2} more`}</small></span>
+              <span className="pill">Open</span>
+            </Link>
+          )}
           {reviews.map(({ stay, home }) => <ReviewCard key={stay.id} stay={stay} home={home} daysLeft={reviewDaysLeft(stay, today)} />)}
           {!reviews.length && <div className="card"><p className="muted" style={{ margin: 0 }}>When guests check out, a review is drafted here from what your cleaner ticked. You check it, then copy it across.</p></div>}
         </div>
