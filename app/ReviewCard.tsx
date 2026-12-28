@@ -6,6 +6,7 @@ import { badThings, COMMS, draftReview, isTrouble, type Comms } from "@/lib/revi
 import { plural, type Stay } from "@/lib/stays";
 import { saveReview } from "./actions";
 import GuestCheck, { type Found } from "./GuestCheck";
+import Site from "./Site";
 import { useSave } from "./useSave";
 
 /** One guest review, drafted from the cleaner's ticks. The host always has the last word. */
@@ -30,7 +31,7 @@ export default function ReviewCard({ stay, home, daysLeft }: { stay: Stay; home:
   return (
     <details className="card rv">
       <summary>
-        <span><b>Review for {first || stay.name}</b><small>{home}, left {niceDate(stay.checkout)}{daysLeft !== null && `. ${plural(daysLeft, "day")} left to post`}</small></span>
+        <span><b>Review for {first || stay.name}</b><small>{home}, left {niceDate(stay.checkout)}{daysLeft !== null && `. ${plural(daysLeft, "day")} left to post`} <Site stay={stay} /></small></span>
         <span className="pill">{body ? "Check it" : "Start"}</span>
         {trouble && <span className="heads">Read this first: {seen}</span>}
         {!trouble && body && <q>{body}</q>}

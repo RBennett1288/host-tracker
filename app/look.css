@@ -185,4 +185,7 @@ form>.rv-m{margin-bottom:14px}
 .mo-r{padding:12px 0;border-bottom:1px solid var(--line)}.mo-r:last-child{border:0}.mo-r>div{display:flex;justify-content:space-between;gap:12px}.mo-r strong{overflow-wrap:anywhere}.mo-r b{white-space:nowrap}.mo-r p{margin:2px 0 0}.mo-x{display:flex;gap:16px;font-size:14px}.mo-x a,.mo-x button{min-height:32px;display:inline-flex;align-items:center;font-weight:600}
 .mo-e{padding:14px 0}
 .soft.danger{background:#fdece7;color:#a8341f}.go.danger{background:#a8341f}.talert p{margin:8px 0}
-.hide-h{margin-top:28px}.hide-h h3{margin-top:0}.card.hide-h{margin:0 0 20px}.set-h{margin:18px 0 8px}
+.card.hide-n{margin:0 0 20px}.set-h{margin:18px 0 8px}.hide-b{margin-top:14px}.hide-f{margin-top:14px}.hide-f h3{margin-top:0}
+/* Which site a booking came from */
+.site{display:inline-block;flex:none;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;line-height:18px;white-space:nowrap;color:var(--ink);background:#b9dcd9;vertical-align:middle}.site.airbnb,.tl-bar.airbnb{background:#ffc9bd}.site.booking,.tl-bar.booking{background:#bcd3ee}.site.stayz,.tl-bar.stayz{background:#f6dc9c}.tl-bar.manual{background:#b9dcd9}.tl-bar{color:var(--ink)}
+.key{gap:4px 14px}.key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.key i{margin-left:0}

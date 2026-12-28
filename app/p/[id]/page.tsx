@@ -39,7 +39,7 @@ export default async function Page({ params, searchParams }: {
       </Hero>
     }>
       <Nav homes={board.homes} on={id} base="/p/" />
-      {home.hidden && <div className="card hide-h"><b>This home is hidden.</b> <Link href={`/settings/home/${id}`} className="ap-link">Bring it back in Settings</Link></div>}
+      {home.hidden && <div className="card hide-n"><b>This home is hidden.</b> <Link href="/settings" className="ap-link">Bring it back in Settings</Link></div>}
       <AutoSync due={board.syncDue} first={!home.stays.length} />
       <Property
         key={id}

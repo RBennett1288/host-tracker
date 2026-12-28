@@ -1,6 +1,7 @@
 "use client";
 
 import { markMessage } from "@/app/actions";
+import Site from "@/app/Site";
 import { useSave } from "@/app/useSave";
 import { daysBetween, niceDate, whenText } from "@/lib/dates";
 import type { Due, Place } from "@/lib/messages";
@@ -14,7 +15,7 @@ export default function MessageCard({ item: { stay, template, due, about, moved 
   return (
     <details className="card rv">
       <summary>
-        <span><b>{template.title} for {stay.name}</b><small>{place.name}, {niceDate(stay.checkin)} to {niceDate(stay.checkout)}{stay.from && `. ${stay.from}`}</small></span>
+        <span><b>{template.title} for {stay.name}</b><small>{place.name}, {niceDate(stay.checkin)} to {niceDate(stay.checkout)} <Site stay={stay} /></small></span>
         <span className="pill">{away > 0 ? whenText(away) : "Check it"}</span>
         {moved && <span className="heads">Their dates changed since you last dealt with this.</span>}
       </summary>

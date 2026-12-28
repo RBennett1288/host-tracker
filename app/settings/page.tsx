@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Shell from "@/app/Shell";
 import { signOut } from "@/app/sign-in/actions";
+import { todayIn } from "@/lib/dates";
+import HideHomes from "./HideHomes";
 import Reset from "./Reset";
 import { switchHost } from "@/app/actions";
 import { COUNTRIES, moneyFormat } from "@/lib/region";
@@ -12,7 +14,8 @@ export const metadata: Metadata = { title: "Settings · Host Tracker" };
 
 export default async function Page() {
   const { supabase, email, userId, all, workspace: w, isOwner, properties, cleaners } = await loadWorkspace();
-  const [{ data: alsoCleans }, { data: invited }] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites")]);
+  const [{ data: alsoCleans }, { data: invited }, { data: coming }] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites"),
+    supabase.from("bookings").select("property_id").eq("workspace_id", w.id).gte("checkout", todayIn(w.time_zone)).is("cancelled_at", null).eq("hidden", false)]);
   const ready = !!w.setup_done_at;
   const { symbol, wholeDollars } = moneyFormat(w);
   const showing = properties.filter((p) => !p.hidden), hidden = properties.filter((p) => p.hidden);
@@ -31,7 +34,7 @@ export default async function Page() {
                 {showing.map((p) => row(`/settings/home/${p.id}`, p.name, "Details, photo, booking sites, bins and cleaners"))}
                 <Link href="/settings/home/new" className="row ap-row"><strong>+ Add a home</strong></Link>
               </div>
-              {hidden.length > 0 && <><h3 className="set-h">Hidden homes</h3><div className="card rows">{hidden.map((p) => row(`/settings/home/${p.id}`, p.name, "Off your everyday pages. Open to bring it back."))}</div></>}
+              <HideHomes ws={w.id} hidden={hidden.map(({ id, name }) => ({ id, name }))} showing={showing.map(({ id, name }) => ({ id, name, coming: (coming ?? []).filter((b) => b.property_id === id).length }))} />
             </section>
           )}
           <section>

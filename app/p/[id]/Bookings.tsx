@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { deleteBooking, hideBooking, saveBooking, syncNow, type BookingForm } from "@/app/actions";
 import { WhoPick } from "@/app/JobCard";
 import { useMoney, useRegion } from "@/app/Region";
+import Site, { SiteKey } from "@/app/Site";
 import { useSave } from "@/app/useSave";
 import type { Home, Person } from "@/lib/board";
 import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, stamp, toMinutes, weekday, weekdayLetter, whenText } from "@/lib/dates";
@@ -45,7 +46,7 @@ export default function Bookings({ home, today, minutes, cleaners, opened }: Pic
                 const a = Math.max(-0.5, daysBetween(today, s.checkin) + 0.5), out = daysBetween(today, s.checkout), z = Math.min(DAYS, out + 0.5);
                 return (
                   <span key={s.id}>
-                    {out > 0 && <button type="button" className={`tl-bar${s.dog ? " dog" : ""}`} onClick={() => open(s.id)} style={{ left: a * W + 2, width: (z - a) * W - 4 }}>{s.name}{s.dog && " 🐕"}</button>}
+                    {out > 0 && <button type="button" className={`tl-bar ${s.source}`} onClick={() => open(s.id)} style={{ left: a * W + 2, width: (z - a) * W - 4 }}>{s.name}{s.dog && " 🐕"}</button>}
                     {out < DAYS && <span className={`tl-clean${isSame(s) ? " same" : ""}`} style={{ left: (out + 0.5) * W - 11 }} title="Clean">🧹</span>}
                   </span>
                 );
@@ -53,6 +54,7 @@ export default function Bookings({ home, today, minutes, cleaners, opened }: Pic
             </div>
           </div>
         </div>
+        <SiteKey />
         <Feeds home={home} />
         <p className="ap-feeds"><a href="/calendars" className="ap-link">Block these dates on your other booking sites</a></p>
       </section>
@@ -94,7 +96,7 @@ function NowCard({ stay, home, today, minutes, open }: { stay: Stay; home: Home;
   return (
     <button type="button" className="nowcard ap-block" onClick={open}>
       <span className="now-tag">STAYING NOW · {stay.checkout === today ? "CHECKOUT DAY" : `NIGHT ${night} OF ${stay.nights}`}</span>
-      <div className="now-top"><strong>{stay.name}{stay.dog && " 🐕"}</strong><span>{stay.guests ? plural(stay.guests, "guest") : ""}</span></div>
+      <div className="now-top"><strong>{stay.name}{stay.dog && " 🐕"} <Site stay={stay} /></strong><span>{stay.guests ? plural(stay.guests, "guest") : ""}</span></div>
       <div className="now-bar"><i style={{ width: `${Math.max(2, Math.min(100, Math.round((gone / (gone + left)) * 100)))}%` }} /></div>
       <span className="now-sub">Out {niceDate(stay.checkout)}, {home.checkoutText} · {d ? `${d}d ${h}h` : `${h}h ${left % 60}m`} to go</span>
     </button>
@@ -143,7 +145,7 @@ function Row({ stay, next, home, cleaners, today, jump, startOpen }: {
   return (
     <details className="bkrow" ref={box} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
-        <div className="bkr-l"><strong>{stay.name}{stay.dog && " 🐕"}</strong><span>{when} · {niceDate(stay.checkin)}</span></div>
+        <div className="bkr-l"><strong>{stay.name}{stay.dog && " 🐕"} <Site stay={stay} /></strong><span>{when} · {niceDate(stay.checkin)}</span></div>
         <div className="bkr-r">
           <span>{stay.guests ? `${plural(stay.guests, "guest")} · ` : ""}{stay.nights}n</span>
           {stay.isNew && <em className="new">NEW</em>}
@@ -175,7 +177,7 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
         ? <div className="cd"><b>{inDays}</b><span>day{inDays === 1 ? "" : "s"} until check-in</span></div>
         : <div className="cd stay"><b>{outDays}</b><span>{outDays === 0 ? "checks out today" : `day${outDays === 1 ? "" : "s"} until check-out`}</span></div>)}
       <div className="bk-top">
-        <div className="bk-name">{stay.name}{stay.dog && " 🐕"}</div>
+        <div className="bk-name">{stay.name}{stay.dog && " 🐕"} <Site stay={stay} /></div>
         <div className="bk-money">{stay.payout ? dollars(stay.payout) : <span className="muted">{symbol} –</span>}</div>
       </div>
       <div className="bk-dates">{niceDate(stay.checkin)} → {niceDate(stay.checkout)}</div>
@@ -201,7 +203,6 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
       )}
       {stay.notes && <div className="bk-notes">{stay.notes}</div>}
       <div className="ap-acts">
-        {stay.from && <span className="muted">From {stay.from}</span>}
         {!stay.cancelled && <button type="button" className="ghost small" onClick={() => setEditing(true)}>Edit</button>}
         {!stay.cancelled && inDays <= 0 && <a className="ap-link" href={`/maintenance?guest=${stay.id}`}>Log an extra job</a>}
         {stay.source === "manual"

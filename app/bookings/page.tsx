@@ -4,6 +4,7 @@ import AutoSync from "@/app/AutoSync";
 import Nav from "@/app/Nav";
 import Bookings from "@/app/p/[id]/Bookings";
 import Shell from "@/app/Shell";
+import Site, { SiteKey } from "@/app/Site";
 import { loadBoard } from "@/lib/board";
 import { addDays, dayOfMonth, daysBetween, longMonth, monthName, monthSpan, niceDate, weekdayLetter } from "@/lib/dates";
 import { liveStays, noCleaner, plural } from "@/lib/stays";
@@ -63,7 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
           ))}
         </div>
       </div>
-      <p className="key"><i className="airbnb" />Airbnb<i className="booking" />Booking.com<i className="stayz" />Stayz<i className="manual" />Added by you</p>
+      <SiteKey />
       <p><Link href="/calendars" className="ap-link">Block these dates on your other booking sites</Link></p>
 
       {months.map(([m, list]) => (
@@ -72,7 +73,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
           <div className="card rows">
             {list.map(({ home, stay: s }) => (
               <Link key={s.id} className="row ap-row" href={`/bookings?home=${home.id}&open=${s.id}`}>
-                <span><strong>{s.name}</strong><br /><span className="muted">{home.name}, {niceDate(s.checkin)} to {niceDate(s.checkout)}</span></span>
+                <span><strong>{s.name}</strong> <Site stay={s} /><br /><span className="muted">{home.name}, {niceDate(s.checkin)} to {niceDate(s.checkout)}</span></span>
                 <span className={noCleaner(s) ? "ap-bad" : "muted"}>{noCleaner(s) ? "No cleaner" : plural(s.nights, "night")}</span>
               </Link>
             ))}

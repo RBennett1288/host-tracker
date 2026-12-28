@@ -3,6 +3,7 @@
 import { longMonth, niceDate } from "@/lib/dates";
 import { earns, payoutDate, payouts, type Stay } from "@/lib/stays";
 import { setPaid } from "./actions";
+import Site from "./Site";
 import { useMoney } from "./Region";
 import { useSave } from "./useSave";
 
@@ -56,7 +57,7 @@ function PayRow({ stay, today, place }: { stay: Stay; today: string; place?: str
     <>
       <label className={`row payrow${isPaid ? " pd" : ""}`}>
         <input type="checkbox" checked={busy ? !isPaid : isPaid} disabled={busy} onChange={() => run(() => setPaid(stay.id, !isPaid))} />
-        <span style={{ flex: 1 }}><strong>{stay.name}</strong><br /><span className="muted">{place && `${place}, `}{isPaid ? `paid ${niceDate(stay.paidOn!)}` : date < today ? `expected ${niceDate(date)}, not ticked off yet` : `about ${niceDate(date)}`}</span></span>
+        <span style={{ flex: 1 }}><strong>{stay.name}</strong> <Site stay={stay} /><br /><span className="muted">{place && `${place}, `}{isPaid ? `paid ${niceDate(stay.paidOn!)}` : date < today ? `expected ${niceDate(date)}, not ticked off yet` : `about ${niceDate(date)}`}</span></span>
         <span className={isPaid ? "in" : ""} style={isPaid ? undefined : { fontWeight: 700 }}>{isPaid && "+"}{dollars(stay.payout!)}</span>
       </label>
       {problem}

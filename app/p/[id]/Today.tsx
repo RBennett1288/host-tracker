@@ -8,6 +8,7 @@ import { useSave } from "@/app/useSave";
 import { BINS } from "@/lib/bins";
 import { daysBetween, niceDate, whenText } from "@/lib/dates";
 import { alertsFor, liveStays, nextClean, nextIn, payoutDate, payouts, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import Site from "@/app/Site";
 import ItemForm from "@/app/money/ItemForm";
 import { dueIn } from "@/app/money/Mortgage";
 import { mortgageMonths, nextMortgage } from "@/lib/money";
@@ -116,7 +117,7 @@ function NewStay({ stay, open }: { stay: Stay; open: () => void }) {
   return (
     <div className={`tnew${stay.cancelled ? " ap-gone" : ""}`} aria-busy={busy}>
       <span className="tnew-tag">{stay.cancelled ? "BOOKING CANCELLED" : "NEW BOOKING"}</span>
-      <strong>{stay.name}{stay.dog && " 🐕"}</strong>
+      <strong>{stay.name}{stay.dog && " 🐕"} <Site stay={stay} /></strong>
       <span>{span(stay)}</span>
       <b>{stay.payout ? dollars(stay.payout) : ""}</b>
       {!stay.cancelled && <button type="button" className="ap-link" onClick={open}>Add the guest&apos;s name and payout</button>}

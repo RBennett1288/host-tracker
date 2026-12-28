@@ -8,13 +8,14 @@ import { mortgageMonths, nextMortgage } from "@/lib/money";
 import { loadPayments } from "@/lib/moneyData";
 import { greeting, moneyFormat } from "@/lib/region";
 import { reviewDaysLeft, toReview } from "@/lib/review";
-import { alertsFor, filled, liveStays, nextIn, paidInMonth, plural, stayingNow, whoText } from "@/lib/stays";
+import { alertsFor, filled, liveStays, nextIn, paidInMonth, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
 import AutoSync from "./AutoSync";
 import { Hero } from "./Coast";
 import ReviewCard from "./ReviewCard";
 import Shell from "./Shell";
+import Site from "./Site";
 
-type Item = { key: string; date: string; at: number; title: string; sub: string; href: string; warn?: boolean };
+type Item = { key: string; date: string; at: number; title: string; sub: string; href: string; warn?: boolean; stay?: Stay };
 const DAYS = 7;
 
 export default async function Home() {
@@ -31,14 +32,14 @@ export default async function Home() {
   for (const home of homes) {
     const live = liveStays(home.stays);
     const alerts = alertsFor({ ...home, today, warningDays: workspace.cleaner_warning_days, outOfStock: home.stock.filter((x) => x.have === 0).map((x) => x.name) });
-    for (const a of alerts) items.push({ key: home.id + a.key, date: a.date, at: -1, title: a.title, sub: a.text.replace(/^[\s·]+/, ""), href: `/p/${home.id}?tab=${a.tab}`, warn: true });
+    for (const a of alerts) items.push({ key: home.id + a.key, date: a.date, at: -1, title: a.title, sub: a.text.replace(/^[\s·]+/, ""), href: `/p/${home.id}?tab=${a.tab}`, warn: true, stay: home.stays.find((s) => a.key === `n${s.id}` || a.key === `z${s.id}`) });
     for (const s of live) {
       if (s.checkin >= today && s.checkin < end) {
-        items.push({ key: "i" + s.id, date: s.checkin, at: toMinutes(home.times.checkin), title: `${s.name} arrives at ${home.name}`, sub: `${plural(s.nights, "night")}${s.guests ? `, ${plural(s.guests, "guest")}` : ""}${s.dog ? ", bringing a dog" : ""}`, href: `/p/${home.id}?tab=bookings&open=${s.id}` });
+        items.push({ key: "i" + s.id, date: s.checkin, at: toMinutes(home.times.checkin), title: `${s.name} arrives at ${home.name}`, sub: `${plural(s.nights, "night")}${s.guests ? `, ${plural(s.guests, "guest")}` : ""}${s.dog ? ", bringing a dog" : ""}`, href: `/p/${home.id}?tab=bookings&open=${s.id}`, stay: s });
       }
       if (s.checkout >= today && s.checkout < end && !s.cleaned && !alerts.some((a) => a.key === `c${s.id}`)) {
         const who = whoText(s, cleaners);
-        items.push({ key: "o" + s.id, date: s.checkout, at: toMinutes(home.times.checkout), title: `${s.name} leaves ${home.name}`, sub: who ? `${who === "You" ? "You're" : `${who} is`} cleaning after` : "No cleaner yet", href: `/p/${home.id}?tab=clean` });
+        items.push({ key: "o" + s.id, date: s.checkout, at: toMinutes(home.times.checkout), title: `${s.name} leaves ${home.name}`, sub: who ? `${who === "You" ? "You're" : `${who} is`} cleaning after` : "No cleaner yet", href: `/p/${home.id}?tab=clean`, stay: s });
       }
     }
   }
@@ -84,7 +85,7 @@ export default async function Home() {
             {items.map((i) => (
               <li key={i.key} className={i.warn ? "w" : ""}>
                 <time dateTime={i.date}>{when(i)}</time>
-                <Link href={i.href}><b>{i.title}</b><small>{i.sub}</small></Link>
+                <Link href={i.href}><b>{i.title}</b><small>{i.sub}{i.stay && <> <Site stay={i.stay} /></>}</small></Link>
               </li>
             ))}
           </ol>

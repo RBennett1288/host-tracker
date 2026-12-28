@@ -113,3 +113,7 @@ answers 503, never an empty calendar, because that would open up taken dates.
 ## Hiding a home
 
 `properties.hidden` takes a home off the everyday pages (`loadBoard` returns `homes` without it and `allHomes` with it). Cleaners reach homes through the `private.cleaner_homes` view, which leaves hidden ones out, so their jobs go and booked cleans are emailed as off. Calendar imports and outgoing links keep running, and its past money still counts. At least one home always stays showing.
+
+## Where a booking came from
+
+`app/Site.tsx` shows the booking site's name in its colour, the same colours as the calendars. Not logos: Airbnb's trademark guidelines need written approval for those.
