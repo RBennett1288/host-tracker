@@ -289,3 +289,4 @@ button,summary{-webkit-user-select:none;user-select:none;touch-action:manipulati
 .legal h1{margin:8px 0 4px}.legal h2{margin:32px 0 8px}.legal h3{margin:16px 0 2px;font-size:16px}.legal p,.legal ul{margin:0 0 12px}.legal ul{padding-left:22px}.legal li{margin-bottom:8px}.legal .ap-back{display:inline-flex;align-items:center;min-height:44px}
 .sb-p{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:12px}.sb-p .card{margin:0}.sb-p h3{margin:0 0 6px}.sb-p p{margin:0 0 6px}.sb-p p strong{font-size:26px}.sb-p .go{width:100%;margin-top:10px}
 .sb-d{margin:14px 0}.sb-d div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}.sb-d dt{color:var(--muted)}.sb-d dd{margin:0;text-align:right;font-weight:600}
+.btnlink.gm-go{display:inline-flex;align-items:center;justify-content:center;width:auto;padding:0 28px}

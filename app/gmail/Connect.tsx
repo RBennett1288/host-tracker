@@ -28,7 +28,7 @@ export default function Connect({ url, ws, host, again }: { url: string; ws: str
     <div className="su-card">
       <h3>{again ? "Connect again" : "Connect your Gmail"}</h3>
       <p className="su-p">It takes about a minute, on a phone or a computer. Use the Gmail that gets your Airbnb emails.</p>
-      <p><a className="btnlink go" href={url} target="_blank" rel="noreferrer">Connect Gmail</a></p>
+      <p><a className="btnlink go gm-go" href={url} target="_blank" rel="noreferrer">Connect Gmail</a></p>
       <ol className="ap-steps">
         <li>Tap <b>Review permissions</b> and pick your account.</li>
         <li>Google says it <b>hasn&apos;t verified this app</b>. That&apos;s expected while Host Tracker is in its trial. Tap <b>Advanced</b>, then <b>Go to Host Tracker</b>.</li>
