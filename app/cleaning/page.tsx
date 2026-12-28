@@ -56,6 +56,11 @@ export default async function Page() {
             </section>
           )}
           <section>
+            <h2>Clean report</h2>
+            <p className="muted lead">Choose what your cleaner fills in at the end of a clean, and see it the way they will.</p>
+            <div className="card rows">{homes.map((home) => <Link key={home.id} className="row ap-row" href={`/cleaning/report/${home.id}`}><strong>{home.name}</strong><span className="muted">Open</span></Link>)}</div>
+          </section>
+          <section>
             <h2>Room guides</h2>
             <p className="muted lead">Photos of how each room should look, and your instructions.</p>
             <div className="card rows">{homes.map((home) => <Link key={home.id} className="row ap-row" href={`/cleaning/guide/${home.id}`}><strong>{home.name}</strong><span className="muted">Open</span></Link>)}</div>

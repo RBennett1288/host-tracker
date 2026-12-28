@@ -15,8 +15,9 @@ export default function CloseoutCard({ report: r, place }: { report: Report; pla
       {(r.guest_condition || r.guest_ticks.length > 0 || r.guest_note) && (
         <div className="ap-wrap"><b>Guests left it:</b> {[CONDITIONS.find((c) => c.key === r.guest_condition)?.label, ...TICKS.filter((t) => r.guest_ticks.includes(t.key)).map((t) => t.label)].filter(Boolean).join(", ")}{r.guest_note && <><br />{r.guest_note}</>}</div>
       )}
-      {r.restock.length ? <div><b>Restock:</b> {r.restock.join(", ")}</div> : <div className="muted">Nothing to restock</div>}
-      {r.damage ? <div className="bad ap-wrap"><b>Damage:</b> {r.damage_text || "Reported, no details"}</div> : <div className="muted">No damage</div>}
+      {r.restock.length ? <div><b>Restock:</b> {r.restock.join(", ")}</div> : !r.not_asked?.includes("restock") && <div className="muted">Nothing to restock</div>}
+      {r.damage ? <div className="bad ap-wrap"><b>Damage:</b> {r.damage_text || "Reported, no details"}</div> : !r.not_asked?.includes("damage") && <div className="muted">No damage</div>}
+      {r.answers?.map((x, i) => <div key={i} className="ap-wrap"><b>{x.q}</b> {x.a}</div>)}
       {r.notes && <div className="ap-wrap">{r.notes}</div>}
       {r.photos.length > 0 && (
         <div className="co-thumbs">

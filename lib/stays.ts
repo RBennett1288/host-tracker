@@ -163,6 +163,8 @@ export type Report = {
   clean_id: string; property_id: string; cleaner_name: string; clean_date: string; restock: string[];
   damage: boolean; damage_text: string; notes: string; photos: string[]; acked_at: string | null;
   guest_condition: Condition; guest_ticks: string[]; guest_note: string; photo_rooms?: string[]; // the room each photo is of, or ""
+  answers?: { q: string; a: string }[]; // the host's own questions
+  not_asked?: string[]; // "restock" or "damage", if the host had turned it off
 };
 
 export type Alert = { key: string; icon: string; title: string; text: string; date: string; tab: "today" | "bookings" | "clean" | "house" };

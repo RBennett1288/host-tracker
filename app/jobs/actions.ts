@@ -17,7 +17,7 @@ async function call(fn: string, args: Record<string, unknown>, gone: string): Pr
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc(fn, args);
   if (error) {
-    if (error.code === "HT001") return { error: "Your host has asked for a photo of another room. Refresh this page to see which." };
+    if (error.code === "HT001") return { error: "Your host has just changed what this report needs. Refresh this page to see it." };
     console.error(fn, "failed", error.code, error.message);
     return { error: "That didn't save. Check your connection and try again." };
   }
@@ -51,7 +51,7 @@ export async function addCleanPhoto(form: FormData): Promise<{ path: string } | 
   return { path };
 }
 
-export type CloseOutForm = { restock: string[]; damage: boolean; damageText: string; notes: string; photos: { path: string; room: string | null }[]; condition: Condition; ticks: string[]; guestNote: string };
+export type CloseOutForm = { restock: string[]; damage: boolean; damageText: string; notes: string; photos: { path: string; room: string | null }[]; condition: Condition; ticks: string[]; guestNote: string; answers: Record<string, string> };
 export async function closeJob(clean: string, f: CloseOutForm): Promise<Result> {
   const lines = (x: unknown, max: number) => (Array.isArray(x) ? x.filter((t): t is string => typeof t === "string").slice(0, max) : []);
   const words = (x: unknown) => (typeof x === "string" ? x.trim().slice(0, 1000) : "");
@@ -60,6 +60,7 @@ export async function closeJob(clean: string, f: CloseOutForm): Promise<Result> 
   return call("close_job", {
     clean, restock: lines(f.restock, 100), damage: f.damage === true, damage_text: words(f.damageText), notes: words(f.notes), photos: photos.map((p) => p.path), rooms: photos.map((p) => (UUID.test(String(p.room)) ? p.room : null)),
     guest_condition: isCondition(f.condition) ? f.condition : "", guest_ticks: cleanTicks(f.ticks), guest_note: words(f.guestNote).slice(0, 300),
+    answers: Object.fromEntries(Object.entries(f.answers ?? {}).filter(([id]) => UUID.test(id)).slice(0, 50).map(([id, a]) => [id, words(a).slice(0, 500)])),
   }, "This job can't be closed out any more. Ask your host.");
 }
 /** Used by the host's checklists too. No item means untick the whole list. */

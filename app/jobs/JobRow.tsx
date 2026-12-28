@@ -31,7 +31,7 @@ export default function JobRow({ job, showHost, base }: { job: Job; showHost: bo
       </div>
       {job.mine ? (
         <>
-          {job.date < job.today && !job.closed ? <div className="jmine late">Report not sent yet</div> : <div className={`jmine${job.closed || job.confirmed ? "" : " ask"}`}>{job.closed ? "Report sent · thanks!" : job.confirmed ? "✓ You've confirmed this clean" : "You've been given this clean"}</div>}
+          {job.date < job.today && !job.closed ? <div className="jmine late">Report not sent yet</div> : <div className={`jmine${job.closed || job.confirmed ? "" : " wait"}`}>{job.closed ? "Report sent · thanks!" : job.confirmed ? "✓ You've confirmed this clean" : "You've been given this clean"}</div>}
           {!job.closed && !job.confirmed && job.date >= job.today && <Confirm id={job.id} />}
           {!job.closed && (
             <div className={`jbtns${canClose ? "" : " ap-one"}`}>

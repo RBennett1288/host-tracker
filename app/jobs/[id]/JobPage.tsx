@@ -3,6 +3,7 @@ import BinIcon from "@/app/BinIcon";
 import Checklists from "@/app/Checklists";
 import { BINS, nextBinNight } from "@/lib/bins";
 import { daysBetween, fromMinutes, niceDate, whenText } from "@/lib/dates";
+import { ALL_ON } from "@/lib/report";
 import { jobWindow, plural } from "@/lib/stays";
 import type { JobSheet } from "../types";
 import Confirm from "../Confirm";
@@ -14,6 +15,8 @@ export default function JobPage({ job, base = "/jobs" }: { job: JobSheet; base?:
   const away = daysBetween(job.today, job.date);
   const w = jobWindow({ checkin: job.checkin, checkout: job.checkout, cleanHours: job.hours }, job.same);
   const b = job.bins;
+  // A room that only needs a photo has nothing to show here. The report asks for it.
+  const guide = job.rooms.filter((r) => r.body || r.photos.length);
   const bin = b.day == null ? null : nextBinNight({ day: b.day, weekly: b.weekly ?? [], alt: b.alt ?? [], altFirst: b.altFirst ?? "", altDate: b.altDate }, job.date);
 
   return (
@@ -36,12 +39,12 @@ export default function JobPage({ job, base = "/jobs" }: { job: JobSheet; base?:
         {job.closed ? <p style={{ margin: "12px 0 0" }}><strong>✅ Report sent · thanks!</strong></p>
           : away > 0 ? <p className="muted" style={{ margin: "12px 0 0" }}>Your checklist and report open on the day.</p>
           : job.can_close && <a href="#close" className="filebtn ap-go">{away < 0 ? "Send your report" : "Finished? Send your report"}</a>}
-        {!job.closed && away >= 0 && (job.confirmed ? <p className="cf-yes">✓ You&apos;ve confirmed</p> : <p className="cf-yes ask">Can you do this one?</p>)}
+        {!job.closed && away >= 0 && (job.confirmed ? <p className="cf-yes">✓ You&apos;ve confirmed</p> : <p className="cf-yes wait">Can you do this one?</p>)}
         {!job.closed && away >= 0 && <Confirm id={job.id} confirmed={job.confirmed} />}
       </div></div>
-      {(job.notes || job.rooms.length > 0) && <Rooms notes={job.notes} rooms={job.rooms} host={job.host || "your host"} />}
+      {(job.notes || guide.length > 0) && <Rooms notes={job.notes} rooms={guide} host={job.host || "your host"} />}
       <Checklists key={job.id} cleanId={away > 0 ? "" : job.id} wait={away > 0 ? `Have a look ahead. You can tick these off from ${niceDate(job.date)}.` : undefined} items={job.items} ticks={job.ticks} />
-      {job.can_close && <CloseOut id={job.id} folder={job.folder} property={job.property} host={job.host || "your host"} stock={job.stock} rooms={job.rooms} />}
+      {job.can_close && <CloseOut id={job.id} folder={job.folder} property={job.property} host={job.host || "your host"} stock={job.stock} rooms={job.rooms} form={job.form ?? ALL_ON} questions={job.questions} />}
     </main>
   );
 }

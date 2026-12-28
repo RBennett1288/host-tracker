@@ -1,4 +1,5 @@
 import type { BinKind } from "@/lib/bins";
+import type { Form, Question } from "@/lib/report";
 import type { Room } from "@/lib/rooms";
 
 // What the database hands a cleaner (0005_cleaners.sql). No names, prices or notes.
@@ -20,6 +21,8 @@ export type JobSheet = Job & {
   bins: { day: number | null; weekly: BinKind[] | null; alt: BinKind[] | null; altFirst: BinKind | "" | null; altDate: string };
   notes: string; // the host's instructions for every clean
   rooms: Room[];
+  form: Form | null; // which parts the host wants, or null for all of them
+  questions: Question[];
   items: CheckItem[];
   ticks: string[];
 };

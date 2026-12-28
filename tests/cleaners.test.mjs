@@ -10,7 +10,7 @@ const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 const day = (n) => addDays(todayIn("Australia/Sydney"), n);
 const opts = { auth: { persistSession: false } };
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties", "bookings", "cleans",
-  "feeds", "laundry", "list_items", "access_codes", "stock_items", "clean_availability", "checklist_items", "clean_ticks", "closeouts", "guest_reviews", "managers", "job_mail", "clean_guides", "clean_rooms", "money_items", "cleaner_details", "cleaner_invoices"];
+  "feeds", "laundry", "list_items", "access_codes", "stock_items", "clean_availability", "checklist_items", "clean_ticks", "closeouts", "guest_reviews", "managers", "job_mail", "clean_guides", "clean_rooms", "report_forms", "report_questions", "money_items", "cleaner_details", "cleaner_invoices"];
 
 test("cleaners", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
   assert.match(TEST_URL, /127\.0\.0\.1|localhost/);

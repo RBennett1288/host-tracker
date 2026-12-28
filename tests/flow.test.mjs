@@ -124,12 +124,32 @@ test("confirming, rooms and reports", { skip: !TEST_SECRET && "no local Supabase
     assert.deepEqual(await ok(other.db.from("clean_rooms").select("id").eq("workspace_id", ws)), []);
   });
 
+  let locked, extra;
+  await t.test("the host builds the report, and only their booked cleaner sees it", async () => {
+    const own = { workspace_id: ws, property_id: home };
+    assert.equal((await sheet(jess, now.clean)).form, null);
+    await ok(host.db.from("report_forms").upsert({ ...own, notes: false }).select("property_id"));
+    await ok(host.db.from("report_forms").upsert({ ...own, guests: false, damage: false }).select("property_id"));
+    [locked, extra] = await ok(host.db.from("report_questions").insert([{ ...own, label: "Locked up?", kind: "yesno", required: true, position: 1 }, { ...own, label: "Left behind?", kind: "text", required: false, position: 2 }]).select("*"));
+    await ok(host.db.from("report_questions").insert({ workspace_id: ws, property_id: two, label: "Elsewhere", kind: "text", required: true }).select("id"));
+    const s = await sheet(jess, now.clean);
+    assert.deepEqual(s.form, { guests: false, restock: true, damage: false, photos: true, notes: false });
+    assert.deepEqual(s.questions, [{ id: locked.id, label: "Locked up?", kind: "yesno", required: true }, { id: extra.id, label: "Left behind?", kind: "text", required: false }]);
+    for (const table of ["report_forms", "report_questions"]) for (const who of [jess, other]) assert.equal((await who.db.from(table).select("*").eq("workspace_id", ws)).data?.length ?? 0, 0);
+    assert.ok((await other.db.from("report_forms").upsert({ workspace_id: otherWs, property_id: home, damage: false })).error);
+    assert.ok((await other.db.from("report_questions").insert({ ...own, label: "x", kind: "text" })).error);
+    assert.ok((await jess.db.from("report_questions").insert({ ...own, label: "x", kind: "text" })).error);
+  });
+
   await t.test("a report needs the photos the host asked for, and keeps which room they're of", async () => {
     const { folder } = await sheet(jess, now.clean), a = `${folder}/${randomUUID()}.jpg`, b = `${folder}/${randomUUID()}.jpg`;
     for (const p of [a, b]) assert.ifError((await put(jess, "clean-photos", p)).error);
-    const close = (photos, rooms) => jess.db.rpc("close_job", { clean: now.clean, restock: [], damage: false, damage_text: "", notes: "", photos, rooms });
+    const close = (photos, rooms, answers = { [locked.id]: "Yes", [extra.id]: " A blue scarf ", [randomUUID()]: "stray" }) => jess.db.rpc("close_job", { clean: now.clean, restock: [], damage: false, damage_text: "", notes: "", photos, rooms, answers });
     for (const [photos, rooms] of [[[], []], [[a, b], [null, bath.id]], [[a], []], [[], [kitchen.id]]]) assert.equal((await close(photos, rooms)).error?.code, "HT001");
+    for (const bad of [{}, null, [], { [locked.id]: "Maybe" }, { [extra.id]: "x" }]) assert.equal((await close([a, b], [null, kitchen.id], bad)).error?.code, "HT001");
     assert.equal(await ok(close([a, b], [null, kitchen.id])), true);
+    await ok(host.db.from("report_questions").delete().eq("property_id", home).select("id"));
+    assert.deepEqual((await ok(host.db.from("closeouts").select("answers, not_asked").single())), { answers: [{ q: "Locked up?", a: "Yes" }, { q: "Left behind?", a: "A blue scarf" }], not_asked: ["damage"] });
     assert.deepEqual(await ok(host.db.from("closeouts").select("photos, photo_rooms").single()), { photos: [a, b], photo_rooms: ["", "Kitchen"] });
   });
 
