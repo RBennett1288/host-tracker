@@ -7,7 +7,7 @@ Supabase (Sydney) for the database, email-code sign-in and photos.
 
 - `app/demo.css`: styles copied from the approved demo. `app/app.css`: additions.
 - `app/sign-in`, `app/setup`: sign-in and the setup pages.
-- `app/page.tsx`: the all-properties dashboard. `app/p/[id]`: one property's five tabs.
+- `app/page.tsx`: the all-properties dashboard. `app/p/[id]`: one home's page, with `?tab=clean` and `?tab=money` for its cleaning and money. Bookings are at `/bookings`.
 - `app/actions.ts`: everything a host can save from those pages.
 - `lib/`: bins, dates, setup checks and stay sums (`stays.ts`) shared by the browser and the server.
 - `lib/ical.ts`, `lib/sync.ts`, `app/api/sync`: calendar imports (see below).

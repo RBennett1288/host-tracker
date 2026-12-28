@@ -15,14 +15,14 @@ const DAYS = 21, W = 44;
 export default async function Page({ searchParams }: { searchParams: Promise<{ home?: string; open?: string }> }) {
   const { home: want, open } = await searchParams;
   let board = await loadBoard();
-  const one = board.homes.find((h) => h.id === want) ?? (board.homes.length === 1 ? board.homes[0] : undefined);
+  const one = board.allHomes.find((h) => h.id === want) ?? (board.homes.length === 1 ? board.homes[0] : undefined);
   if (one) board = await loadBoard(one.id); // with its past stays too
   const { homes, today, region, syncDue } = board;
 
   if (one) {
-    const home = homes.find((h) => h.id === one.id)!;
+    const home = board.allHomes.find((h) => h.id === one.id)!;
     return (
-      <Shell on="bookings" region={region} title="Bookings" sub={homes.length > 1 ? undefined : home.name}>
+      <Shell on="bookings" region={region} title="Bookings" sub={homes.length > 1 && !home.hidden ? undefined : home.name}>
         <Nav homes={homes} on={home.id} base="/bookings?home=" />
         <AutoSync due={syncDue} first={!home.stays.length} />
         <Bookings key={home.id} home={home} today={today} minutes={board.minutes} cleaners={board.cleaners} opened={open ?? ""} />

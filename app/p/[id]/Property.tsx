@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { nextBinNight } from "@/lib/bins";
 import type { Home, Laundry, Person } from "@/lib/board";
-import { TABS, type Tab } from "@/lib/tabs";
+import type { Tab } from "@/lib/tabs";
 import type { MoneyProps } from "@/app/money/View";
 import type { CheckItem } from "@/app/jobs/types";
-import Bookings from "./Bookings";
 import Cleaning from "./Cleaning";
 import House from "./House";
 import Money from "./Money";
@@ -30,34 +29,23 @@ export type Props = {
 };
 export type TabProps = Props & { go: (tab: Tab, openBooking?: string) => void };
 
-export default function Property({ startTab, startOpen, ...props }: Props & { startTab: Tab; startOpen: string }) {
-  const [tab, setTab] = useState<Tab>(startTab);
-  const [opened, setOpened] = useState(startOpen);
-
+/** One home's page, or just its cleaning or money. Bookings have their own page in the main menu. */
+export default function Property({ show, single, ...props }: Props & { show: "home" | "clean" | "money"; single: boolean }) {
+  const router = useRouter(), page = `/p/${props.home.id}`;
   function go(to: Tab, booking = "") {
-    setTab(to);
-    setOpened(booking);
-    // Keeps the tab when the page is refreshed or reopened.
-    window.history.replaceState(null, "", `?tab=${to}`);
-    if (!booking) window.scrollTo(0, 0);
+    if (to === "bookings") router.push(`/bookings?home=${props.home.id}${booking && `&open=${booking}`}`);
+    else if (to === "clean") router.push(`${page}?tab=clean`);
+    else if (to === "money") router.push(single ? "/money" : `${page}?tab=money`);
+    else if (to === "house" && show === "home") document.getElementById("house")?.scrollIntoView({ behavior: "smooth" });
+    else router.push(to === "house" ? `${page}#house` : page);
   }
-
   const all = { ...props, go };
-  const panel = (key: Tab, body: React.ReactNode) => <div className={`tab${tab === key ? " on" : ""}`}>{body}</div>;
+  if (show === "clean") return <div className="set-w"><Cleaning {...all} /></div>;
+  if (show === "money") return <Money {...all} />;
   return (
-    <>
-      <nav className="subtabs" aria-label="Sections">
-        {TABS.map((t) => (
-          <button key={t.key} type="button" className={tab === t.key ? "on" : ""} aria-current={tab === t.key ? "page" : undefined} onClick={() => go(t.key)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
-      {panel("today", <Today {...all} />)}
-      {panel("bookings", <Bookings {...all} opened={opened} />)}
-      {panel("clean", <Cleaning {...all} />)}
-      {panel("money", <Money {...all} />)}
-      {panel("house", <House {...all} />)}
-    </>
+    <div className="cols">
+      <div><Today {...all} /></div>
+      <div id="house"><House {...all} /></div>
+    </div>
   );
 }

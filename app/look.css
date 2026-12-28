@@ -107,10 +107,6 @@ a.ap-row{color:inherit;text-decoration:none}.rows .row{padding-block:12px}
 .pswitch{background:var(--bg);margin-bottom:12px}
 
 /* one home */
-.subtabs{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;background:var(--bg);padding:8px 16px;margin:-8px -16px 12px;scrollbar-width:none}
-.subtabs button{flex:none;min-height:44px;background:none;color:var(--muted);padding:0 14px}.subtabs button.on{background:var(--sky);color:#0b5560;font-weight:700}
-.wrap:has(>.subtabs)>.pswitch{position:static}
-@media(min-width:960px){.tab.on{max-width:760px;margin:auto}.subtabs{max-width:760px;margin-inline:auto;padding-inline:0}}
 .ap-total{border-radius:18px}
 
 /* sign-in, setup, cleaners */
@@ -124,7 +120,6 @@ a.ap-row{color:inherit;text-decoration:none}.rows .row{padding-block:12px}
 #cleanAlert a.ap-go{padding:13px 16px;font-weight:700}
 section+.go{margin-top:20px}
 .card.rows{padding-block:6px}.rows .row>span:last-child:not(:first-child),.rows .row>b{white-space:nowrap}
-@media(max-width:480px){.subtabs{gap:0;justify-content:space-between;padding-inline:10px}.subtabs button{padding:0 10px;font-size:14px}}
 .mailed{margin:8px 0 0;font-size:13px;color:var(--muted,#4d676c)}.mailed.bad{color:#b3261e}
 .mgr{border-bottom:1px solid #e3e9e8;padding-bottom:12px;margin-bottom:12px}.mgr .row{border:0}
 .mgr .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 8px}section+h2{margin-top:32px}
@@ -293,3 +288,4 @@ button,summary{-webkit-user-select:none;user-select:none;touch-action:manipulati
 .cx{background:var(--bg);border-radius:14px;padding:14px;margin:12px 0 0;color:var(--ink)}.cx p{margin:8px 0;font-size:14px}.cx .su-f{margin:10px 0 4px}.cx .rv-b{margin-top:12px;flex-wrap:wrap}
 .cx-k{margin:12px 0 0;font-size:15px}.cx-t{grid-column:1/-1}.cx-t .cx-k{margin:6px 0 0}
 .cx-r{display:grid;grid-template-columns:1fr 1fr auto;gap:0 10px;align-items:end}.cx-r .ghost{margin:0 0 12px}.cx-c{margin:16px 0}.cx-l{margin:0 0 12px;padding-left:20px;line-height:1.7}
+#house{scroll-margin-top:16px}

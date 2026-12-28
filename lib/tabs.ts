@@ -1,8 +1,2 @@
-export const TABS = [
-  { key: "today", label: "Overview" },
-  { key: "bookings", label: "Bookings" },
-  { key: "clean", label: "Cleaning" },
-  { key: "money", label: "Money" },
-  { key: "house", label: "House" },
-] as const;
-export type Tab = (typeof TABS)[number]["key"];
+/** Where a card can lead: this home's page ("today" at the top, "house" further down), or its bookings, cleaning or money. */
+export type Tab = "today" | "bookings" | "clean" | "money" | "house";

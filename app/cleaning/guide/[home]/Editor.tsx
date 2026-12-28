@@ -28,7 +28,7 @@ export default function Editor({ ws, home, notes, rooms }: { ws: string; home: {
             <li>They send you a report, with photos of the rooms you ask for.</li>
             <li>No report a day later? You both hear about it.</li>
           </ol>
-          <p className="muted" style={{ marginBottom: 0 }}>The tick-off list is in <Link className="ap-link" href={`/p/${home.id}?tab=clean`}>this home&apos;s Cleaning tab</Link>.</p>
+          <p className="muted" style={{ marginBottom: 0 }}>The tick-off list is in <Link className="ap-link" href={`/p/${home.id}?tab=clean`}>this home&apos;s cleaning page</Link>.</p>
         </div>
       </div>
       <div>
