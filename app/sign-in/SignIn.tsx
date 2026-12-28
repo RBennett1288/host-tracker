@@ -85,6 +85,7 @@ export default function SignIn({ door }: { door: Door }) {
           <button type="button" className="lg-link" onClick={() => { setSent(false); setError(""); setMessage(""); }}>Use a different email</button>
         </form>
       )}
+      <p className="lg-fine"><a href="/privacy">Privacy policy</a></p>
     </div></main>
   );
 }

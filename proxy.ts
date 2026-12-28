@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cookieOptions, forgetful, KEEP_COOKIE, supabaseKey, supabaseUrl } from "@/lib/supabase";
 
 // The hourly import (api/sync), Gmail helper (api/mail), calendar links going out and guest guides have no sign-in:
-// they carry their own keys.
+// they carry their own keys. The privacy policy is open to everyone.
 // Runs before every page: keeps the sign-in fresh and sends signed-out visitors to sign in.
 export async function proxy(request: NextRequest) {
   if (!supabaseUrl || !supabaseKey) {
@@ -39,5 +39,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api/sync$|api/mail$|calendar/[^/]+\\.ics$|guide/|_next/static|_next/image|manifest.webmanifest|sw\\.js$|.*\\.(?:png|ico)$).*)"],
+  matcher: ["/((?!api/sync$|api/mail$|calendar/[^/]+\\.ics$|guide/|privacy$|_next/static|_next/image|manifest.webmanifest|sw\\.js$|.*\\.(?:png|ico)$).*)"],
 };

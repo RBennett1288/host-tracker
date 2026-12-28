@@ -78,6 +78,10 @@ export default async function Page() {
           )}
           <form action={signOut} style={{ marginTop: 20 }}><button type="submit" className="soft">Sign out</button></form>
           {ready && isOwner && <Reset ws={w.id} />}
+          <section>
+            <h2>About</h2>
+            <div className="card rows"><Link className="row ap-row" href="/privacy"><span><strong>Privacy policy</strong><br /><span className="muted">What we keep and who can see it</span></span><span className="muted">Open</span></Link></div>
+          </section>
         </div>
       </div>
     </Shell>

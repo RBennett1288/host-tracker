@@ -139,3 +139,7 @@ answers 503, never an empty calendar, because that would open up taken dates.
 ## Paying cleaners
 
 `0019_cleaner_pay.sql`. At `/jobs/pay` a cleaner keeps their payment details (`cleaner_details`, one row per host they clean for) and sends invoices (`cleaner_invoices`, with a photo or PDF in the private `invoices` bucket under `<workspace>/<cleaner>/`). They only reach their own, through functions. At `/cleaning/pay` the host sees both, and marks an invoice paid (`pay_invoice`), which adds a Cleaning cost per home to `money_items`, or sends it back with a reason. No money moves through the app. A clean on an invoice leaves "Cleaners to pay" in Money, so it can't be counted twice. Changing bank details notifies the host, and shows a warning for 60 days. A cleaner whose email is changed loses the saved details.
+
+## Privacy policy
+
+`app/privacy/page.tsx`, open to everyone and linked from sign-in and the bottom of Settings. When the app starts keeping something new or uses a new provider, change the words and the date there.
