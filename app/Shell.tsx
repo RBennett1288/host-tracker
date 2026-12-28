@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import type { Region } from "@/lib/region";
 import More, { type MorePlace } from "./More";
 import RegionProvider from "./Region";
+import ViewAs from "./ViewAs";
 
 const MENU = [
   { key: "today", href: "/", label: "Today", icon: <path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /> },
@@ -30,6 +32,7 @@ export default function Shell({ on, region, hero, title, sub, children }: {
             ))}
             <More on={on} />
           </nav>
+          <Suspense><ViewAs /></Suspense>
         </div>
       </header>
       {hero}

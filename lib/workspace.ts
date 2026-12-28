@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "./supabase";
@@ -22,8 +23,9 @@ export async function myWorkspaces() {
   return { supabase, userId, email, all, workspace };
 }
 
-/** Loads the workspace on screen, making an empty one on a new host's first visit. */
-export async function loadWorkspace() {
+/** Loads the workspace on screen, making an empty one on a new host's first visit.
+ *  Remembered while one page is drawn, so the menu and the page share it. */
+export const loadWorkspace = cache(async () => {
   const mine = await myWorkspaces();
   const { supabase, userId, email, all } = mine;
 
@@ -51,4 +53,4 @@ export async function loadWorkspace() {
   if (cleaners.error) throw new Error("Could not load cleaners: " + cleaners.error.message);
 
   return { supabase, email, userId, all, workspace, isOwner, me, properties: props.data as PropertyRow[], cleaners: cleaners.data as CleanerRow[] };
-}
+});

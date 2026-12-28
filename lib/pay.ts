@@ -10,6 +10,8 @@ export type PayHost = {
   id: string; name: string; host: string; folder: string; country: string; currency: string; today: string;
   details: Details | null; cleans: { id: string; property: string; date: string }[]; invoices: SentInvoice[];
 };
+/** What the database hands back, with amounts as numbers. */
+export const payHosts = (data: unknown): PayHost[] => (data as PayHost[]).map((h) => ({ ...h, invoices: h.invoices.map((i) => ({ ...i, amount: Number(i.amount) })) }));
 
 type Words = { tax: string; code: string; number: string };
 const EURO: Words = { tax: "VAT or tax number", code: "BIC (SWIFT code)", number: "IBAN" };

@@ -132,6 +132,10 @@ answers 503, never an empty calendar, because that would open up taken dates.
 
 `0018_cleaner_flow.sql`. A cleaner confirms a clean they're given or hands it back (`confirm_job`; a new date or cleaner clears it). Hosts describe each home at `/cleaning/guide/[home]`: notes, and rooms with photos, an instruction list and a "needs a photo" tick (`clean_guides`, `clean_rooms`; photos in `property-photos/<workspace>/rooms/`, readable by the booked cleaner through `private.room_shows`). `close_job` refuses a report that's missing a photo the host asked for. The hourly timer runs `private.clean_alerts()`: a reminder on the morning, and one alert to host and cleaner 24 hours after the clean should have finished with no report, by notification and email. "I don't need it" sets `cleans.report_off`.
 
+## View as
+
+"View as" at the top of every host page shows the app the way one of your cleaners sees it, for hosts and their managers only. It is look only: the pages live under `/view`, every button is switched off, and the database functions behind them (`view_home`, `view_job`, `view_pay`) only read. A cleaner's work for other hosts never shows.
+
 ## Paying cleaners
 
 `0019_cleaner_pay.sql`. At `/jobs/pay` a cleaner keeps their payment details (`cleaner_details`, one row per host they clean for) and sends invoices (`cleaner_invoices`, with a photo or PDF in the private `invoices` bucket under `<workspace>/<cleaner>/`). They only reach their own, through functions. At `/cleaning/pay` the host sees both, and marks an invoice paid (`pay_invoice`), which adds a Cleaning cost per home to `money_items`, or sends it back with a reason. No money moves through the app. A clean on an invoice leaves "Cleaners to pay" in Money, so it can't be counted twice. Changing bank details notifies the host, and shows a warning for 60 days. A cleaner whose email is changed loses the saved details.

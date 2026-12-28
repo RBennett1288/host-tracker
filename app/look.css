@@ -241,3 +241,19 @@ form>.rv-m{margin-bottom:14px}
 .py-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.py-l{margin:8px 0;padding-left:20px}
 .py-t{display:inline-block;background:var(--sky);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600}.py-t.bad{background:#fbe9e4}
 .py-c{border:0;padding:0;margin:0 0 14px}.py-c legend{font-size:14px;font-weight:600;padding:0;margin-bottom:6px}
+/* "View as": the pill at the top, and the bar that shows while looking as someone else */
+.va{position:relative;flex:none}.va summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border-radius:99px;background:var(--sky);color:#0b5560;font-size:15px;font-weight:600;white-space:nowrap}
+.va summary::-webkit-details-marker{display:none}.va summary svg{width:19px;height:19px}
+.va>div{position:absolute;z-index:40;top:calc(100% + 8px);right:0;width:min(300px,calc(100vw - 32px));max-height:65vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 34px #0b344033;padding:8px;color:var(--ink)}
+.va p{margin:8px 12px 6px;font-size:14px;color:var(--muted)}.va .va-n{border-top:1px solid var(--line);margin:8px 12px 6px;padding-top:10px}
+.va a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:6px 12px;border-radius:12px;color:var(--ink);text-decoration:none}.va a:hover,.va a.on{background:var(--sky)}
+.va b,.va small{display:block}.va small{color:var(--muted);font-size:13px}
+.top .va{position:absolute;top:14px;right:16px;z-index:25}.top.over .va summary{background:#fffffff0}
+.page-h h1{padding-right:124px}
+@media(min-width:860px){.top .va{position:relative;inset:auto;z-index:auto;margin-left:8px}.top .brand{margin-right:auto}.page-h h1{padding-right:0}}
+.vb{position:sticky;top:0;z-index:35;background:var(--deep);color:#fff}
+.vb>div{max-width:1160px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.vb p{margin:0 auto 0 0;min-width:0}.vb p b,.vb p small{display:block}.vb p small{font-size:13px;line-height:1.35}
+.vb-x{display:flex;align-items:center;min-height:44px;padding:0 6px;color:#fff;font-weight:600}
+.vf{border:0;margin:0;padding:0;min-width:0}.vf input:disabled,.vf textarea:disabled,.vf .co-photo,.vf .rcpt-shot{opacity:.6;cursor:default}
+#close,.vf section[id]{scroll-margin-top:80px}

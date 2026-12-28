@@ -8,7 +8,7 @@ import { moneyFormat } from "@/lib/region";
 import { shrink } from "@/lib/shrink";
 import { saveDetails, sendInvoice, withdrawInvoice } from "./actions";
 
-export default function Pay({ host: h, known, title }: { host: PayHost; known: Details | null; title: boolean }) {
+export default function Pay({ host: h, known, title, viewing }: { host: PayHost; known: Details | null; title: boolean; /** a host is looking as this cleaner */ viewing?: boolean }) {
   const [open, setOpen] = useState(false), [sent, setSent] = useState(false);
   return (
     <>
@@ -20,7 +20,9 @@ export default function Pay({ host: h, known, title }: { host: PayHost; known: D
         <div className="rows">{h.invoices.map((i) => <Sent key={i.id} i={i} host={h} />)}</div>
         {!h.invoices.length && !open && <p className="muted">You&apos;ll see here when each one is paid.</p>}
       </section>
-      <DetailsCard host={h} known={known} />
+      {viewing && !h.details
+        ? <section className="pf-sec"><h3>Your payment details</h3><p className="muted">{h.name} hasn&apos;t added these yet.</p></section>
+        : <DetailsCard host={h} known={known} />}
     </>
   );
 }

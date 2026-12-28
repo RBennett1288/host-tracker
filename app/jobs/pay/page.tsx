@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Hero } from "@/app/Coast";
-import type { PayHost } from "@/lib/pay";
+import { payHosts } from "@/lib/pay";
 import { requireUser } from "@/lib/supabase";
 import Pay from "./Pay";
 
@@ -12,7 +12,7 @@ export default async function Page() {
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc("cleaner_pay");
   if (error) throw new Error("cleaner_pay: " + error.message);
-  const hosts = data as PayHost[];
+  const hosts = payHosts(data);
   if (!hosts.length) redirect("/jobs");
   // Typed in for one host already? Offer the same for the next.
   const known = hosts.find((h) => h.details)?.details ?? null;
@@ -21,7 +21,7 @@ export default async function Page() {
       <Hero title="Your pay" sub="Payment details and invoices" />
       <main className="wrap jobs">
         <p><Link href="/jobs" className="ap-link">Back to your jobs</Link></p>
-        {hosts.map((h) => <Pay key={h.id} host={{ ...h, invoices: h.invoices.map((i) => ({ ...i, amount: Number(i.amount) })) }} known={known} title={hosts.length > 1} />)}
+        {hosts.map((h) => <Pay key={h.id} host={h} known={known} title={hosts.length > 1} />)}
       </main>
     </>
   );

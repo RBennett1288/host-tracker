@@ -9,7 +9,7 @@ import { acceptInvite, setAvailability } from "./actions";
 import Confirm from "./Confirm";
 import type { Invite, Job } from "./types";
 
-export default function JobRow({ job, showHost }: { job: Job; showHost: boolean }) {
+export default function JobRow({ job, showHost, base }: { job: Job; showHost: boolean; base: string }) {
   const { run, problem } = useSave();
   const [free, setFree] = useOptimistic(job.free);
   const w = jobWindow({ checkin: job.checkin, checkout: job.checkout, cleanHours: job.hours }, job.same);
@@ -35,8 +35,8 @@ export default function JobRow({ job, showHost }: { job: Job; showHost: boolean 
           {!job.closed && !job.confirmed && job.date >= job.today && <Confirm id={job.id} />}
           {!job.closed && (
             <div className={`jbtns${canClose ? "" : " ap-one"}`}>
-              <Link href={`/jobs/${job.id}`}>Open job</Link>
-              {canClose && <Link className="on" href={`/jobs/${job.id}#close`}>Send report</Link>}
+              <Link href={`${base}/${job.id}`}>Open job</Link>
+              {canClose && <Link className="on" href={`${base}/${job.id}#close`}>Send report</Link>}
             </div>
           )}
         </>
