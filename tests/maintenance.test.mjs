@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { sampleDraft, toPayload } from "../lib/setup.ts";
 import { addDays, todayIn } from "../lib/dates.ts";
-import { addMonths, claimDays, claimWords, dueText, everyText, isOpen, readJob, readTask, reminderWords, schedule } from "../lib/upkeep.ts";
+import { addMonths, claimDays, claimWords, dueText, EVERY, everyText, firstDue, isOpen, readJob, readStarters, readTask, reminderWords, schedule, STARTERS } from "../lib/upkeep.ts";
 
 const T = "2027-01-10";
 const form = { propertyId: "p", title: " Pest spray ", every: "6", last: "", due: "2027-07-10", who: "", phone: "", notes: "", remind: true };
@@ -44,6 +44,18 @@ test("checks what was typed", () => {
   assert.equal(readJob({ ...jobForm, amount: "0" }).claim_amount, 0);
   assert.equal(readJob({ ...jobForm, claim: false, amount: "9" }).claim_amount, null);
   for (const bad of [{ title: "" }, { cost: "-1" }, { cost: "abc" }, { amount: "x" }, { bookingId: "" }]) assert.equal(typeof readJob({ ...jobForm, ...bad }), "string", JSON.stringify(bad));
+});
+
+test("the ready-made list is sound, and its first dates are spread out", () => {
+  const all = STARTERS.flatMap((g) => g.jobs);
+  assert.equal(new Set(all.map(([t]) => t.toLowerCase())).size, all.length);
+  assert.ok(all.every(([t, m]) => t.length <= 80 && EVERY.includes(m)));
+  assert.deepEqual([firstDue(0, 6, T), firstDue(1, 6, T)], [addDays(T, 14), addDays(T, 21)]);
+  assert.equal(firstDue(9, 1, T), addMonths(T, 1), "never later than its usual gap");
+  const picks = all.map(([title, every], i) => ({ title, every, due: firstDue(i, every, T) }));
+  const rows = readStarters(picks, T);
+  assert.ok(rows.length === all.length && rows.every((r) => r.remind));
+  for (const bad of [[], null, [{ title: "x", every: 0, due: T }], [{ title: "x", every: 1, due: "" }], [null]]) assert.equal(typeof readStarters(bad, T), "string");
 });
 
 test("the reminder email reads well and can't carry code", () => {

@@ -7,6 +7,7 @@ import { liveStays, plural } from "@/lib/stays";
 import { isOpen, schedule } from "@/lib/upkeep";
 import { loadUpkeep } from "@/lib/upkeepData";
 import { AddJob, JobRow, type Guest } from "./Jobs";
+import Starters from "./Starters";
 import { AddTask, TaskRow } from "./Tasks";
 
 export const metadata: Metadata = { title: "Maintenance · Host Tracker" };
@@ -40,7 +41,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
         <div>
           <h2>Due soon</h2>
           {soon.map(task)}
-          {!soon.length && <div className="card"><p className="muted" style={{ margin: 0 }}>{later.length ? "Nothing in the next month." : "Add the jobs that come round, like pest spray or smoke alarm checks, and we'll remind you a week before."}</p></div>}
+          {!soon.length && <div className="card"><p className="muted" style={{ margin: 0 }}>{later.length ? "Nothing in the next month." : "Start with our ready-made list. Tick what applies, and we'll remind you a week before each one."}</p></div>}
+          <Starters key={"s" + one?.id} places={places} home={one?.id ?? ""} have={all.tasks.map((t) => ({ home: t.property_id, title: t.title }))} today={today} ws={w.id} />
           <AddTask key={"t" + one?.id} places={places} home={one?.id ?? places[0]?.id ?? ""} today={today} ws={w.id} />
           {later.length > 0 && <section><h2>Later</h2>{later.map(task)}</section>}
         </div>

@@ -16,10 +16,20 @@ export type Job = {
 export type TaskForm = { id?: string; propertyId: string; title: string; every: string; last: string; due: string; who: string; phone: string; notes: string; remind: boolean };
 export type JobForm = { id?: string; propertyId: string; bookingId: string; title: string; notes: string; done: boolean; cost: string; claim: boolean; amount: string };
 
-/** Usual gaps to start from; the host changes them to suit. */
-export const IDEAS: [string, number][] = [
-  ["Clean air con filters", 3], ["Pest spray", 6], ["Clean gutters", 6], ["Check smoke alarms", 12], ["Service air con", 12], ["Clean carpets", 12], ["Service hot water", 12],
+/** The ready-made list: what, how many months apart, and whether most homes have it. */
+export const STARTERS: { group: string; jobs: [title: string, months: number, usual: boolean][] }[] = [
+  { group: "Safety", jobs: [["Test smoke alarms", 1, true], ["Service smoke alarms", 12, true], ["Test safety switch", 3, true], ["Check fire extinguisher and blanket", 6, true], ["Restock first aid kit", 6, true], ["Service gas appliances", 24, false]] },
+  { group: "Heating, cooling and hot water", jobs: [["Clean air con filters", 3, true], ["Service air con", 12, true], ["Service hot water", 12, true]] },
+  { group: "Inside", jobs: [["Deep clean", 3, true], ["Clean carpets and rugs", 12, true], ["Wash quilts and pillows", 6, true], ["Turn mattresses", 6, true], ["Clean oven and range hood filter", 3, true], ["Clean dishwasher and washing machine", 3, true], ["Change remote and door lock batteries", 6, true]] },
+  { group: "Outside", jobs: [["Pest spray", 6, true], ["Termite check", 12, false], ["Clean gutters", 6, true], ["Wash windows and screens", 6, true], ["Mow and tidy garden", 1, false], ["Wash paths and deck", 12, false], ["Clean BBQ and check gas bottle", 3, false]] },
+  { group: "If you have one", jobs: [["Service pool or spa", 1, false], ["Sweep chimney", 12, false], ["Clean water tank", 24, false], ["Pump out septic tank", 36, false], ["Change water filter", 6, false]] },
 ];
+export const EVERY = [1, 2, 3, 4, 6, 9, 12, 18, 24, 36, 60];
+/** Nobody knows when it was last done, so first dates start in two weeks and come one a week. */
+export function firstDue(place: number, every: number, today: string): string {
+  const spread = addDays(today, 14 + 7 * place), usual = addMonths(today, every);
+  return spread < usual ? spread : usual;
+}
 
 /** The same day some months on, or the month's last day if it's shorter. Matches the database. */
 export function addMonths(iso: string, n: number): string {
@@ -73,6 +83,20 @@ export function readTask(f: TaskForm, today: string) {
   if (f.last && (!isDate(f.last) || f.last > today)) return "Last done should be today or earlier.";
   if (!isDate(f.due)) return "Pick when it's next due.";
   return { title, every_months: every, due_on: f.due, who: words(f.who, 80), phone: words(f.phone, 30), notes: words(f.notes, 1000), remind: f.remind === true };
+}
+
+/** Several jobs from the ready-made list at once, for one home or more. */
+export type StarterPick = { title: string; every: number; due: string };
+export function readStarters(list: StarterPick[], today: string) {
+  if (!Array.isArray(list) || !list.length) return "Tick at least one job.";
+  if (list.length > 60) return "That's too many at once.";
+  const rows = [];
+  for (const x of list) {
+    const row = readTask({ propertyId: "", title: x?.title, every: String(x?.every), last: "", due: x?.due, who: "", phone: "", notes: "", remind: true }, today);
+    if (typeof row === "string") return `${typeof x?.title === "string" ? x.title : "One job"}: ${row}`;
+    rows.push(row);
+  }
+  return rows;
 }
 
 export function readJob(f: JobForm) {

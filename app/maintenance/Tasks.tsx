@@ -4,7 +4,7 @@ import { useState } from "react";
 import { deleteTask, finishTask, saveTask, undoTask } from "@/app/actions";
 import { useSave } from "@/app/useSave";
 import { niceDate } from "@/lib/dates";
-import { addMonths, dueText, everyText, IDEAS, lastDone, type Task, type TaskForm } from "@/lib/upkeep";
+import { addMonths, dueText, everyText, lastDone, type Task, type TaskForm } from "@/lib/upkeep";
 
 type Place = { id: string; name: string };
 const year = (iso: string, today: string) => `${niceDate(iso)}${iso.slice(0, 4) === today.slice(0, 4) ? "" : ` ${iso.slice(0, 4)}`}`;
@@ -42,7 +42,7 @@ export function TaskRow({ task: t, places, today, ws }: { task: Task; places: Pl
 
 export function AddTask({ places, home, today, ws }: { places: Place[]; home: string; today: string; ws: string }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button type="button" className="soft up-add" onClick={() => setOpen(true)}>Add a regular job</button>;
+  if (!open) return <button type="button" className="soft up-add" onClick={() => setOpen(true)}>Add your own job</button>;
   return <div className="card"><Fields places={places} home={home} today={today} ws={ws} done={() => setOpen(false)} /></div>;
 }
 
@@ -57,8 +57,7 @@ function Fields({ task: t, places, home, today, ws, done }: { task?: Task; place
   const n = Number(f.every), due = f.due || (Number.isInteger(n) && n >= 1 && n <= 120 ? addMonths(f.last || today, n) : "");
   return (
     <form onSubmit={(e) => { e.preventDefault(); run(() => saveTask({ ...f, due }, ws), done); }}>
-      {!t && <div className="up-i" aria-label="Ideas">{IDEAS.map(([title, m]) => <button key={title} type="button" className={f.title === title ? "on" : ""} aria-pressed={f.title === title} onClick={() => set({ title, every: String(m) })}>{title}</button>)}</div>}
-      <label className="su-f">What needs doing?<input required maxLength={80} placeholder="e.g. Pest spray" value={f.title} onChange={(e) => set({ title: e.target.value })} /></label>
+      <label className="su-f">What needs doing?<input required maxLength={80} placeholder="e.g. Oil the outdoor table" value={f.title} onChange={(e) => set({ title: e.target.value })} /></label>
       {places.length > 1 && <label className="su-f">Home<select value={f.propertyId} onChange={(e) => set({ propertyId: e.target.value })}>{places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
       <div className="su-g2">
         <label className="su-f">Every how many months?<input required type="number" min={1} max={120} inputMode="numeric" value={f.every} onChange={(e) => set({ every: e.target.value })} /></label>

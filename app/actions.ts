@@ -9,7 +9,7 @@ import { cleanTicks, isComms, isCondition, type Comms, type Condition } from "@/
 import { rowToStay, type BookingRow } from "@/lib/stays";
 import { readTemplate, type Info, type TemplateForm } from "@/lib/messages";
 import { mailReady, sendTest } from "@/lib/mailer";
-import { readJob, readTask, type Claim, type JobForm, type TaskForm } from "@/lib/upkeep";
+import { readJob, readStarters, readTask, type Claim, type JobForm, type StarterPick, type TaskForm } from "@/lib/upkeep";
 import { runSync } from "@/lib/sync";
 import { siteUrl, tellCleaners } from "@/lib/tell";
 import { myWorkspaces, WS_COOKIE } from "@/lib/workspace";
@@ -375,6 +375,21 @@ export async function saveTask(f: TaskForm, on: string): Promise<Result> {
   const log = await supabase.from("upkeep_log").insert({ workspace_id: ws, task_id: made.data[0].id, done_on: f.last }).select("id");
   if (log.error) await supabase.from("upkeep_tasks").delete().eq("id", made.data[0].id); // all or nothing
   return finish("saveTask", log);
+}
+
+/** Adds ticked jobs from the ready-made list, skipping any a home already has. */
+export async function addStarters(homes: string[], list: StarterPick[], on: string): Promise<Result> {
+  const { supabase, ws, today } = await mine();
+  if (on !== ws) return { error: MOVED };
+  if (!Array.isArray(homes) || !homes.length || homes.length > 200 || !homes.every(isId)) return { error: FAILED };
+  const picked = readStarters(list, today);
+  if (typeof picked === "string") return { error: picked };
+  const had = await supabase.from("upkeep_tasks").select("property_id, title").eq("workspace_id", ws);
+  if (had.error) return finish("addStarters", had);
+  const key = (home: string, title: string) => home + title.toLowerCase(), have = new Set(had.data.map((x) => key(x.property_id, x.title)));
+  const rows = [...new Set(homes)].flatMap((h) => picked.filter((x) => !have.has(key(h, x.title))).map((x) => ({ ...x, workspace_id: ws, property_id: h })));
+  if (!rows.length) return { error: "Those jobs are already on your list." };
+  return finish("addStarters", await supabase.from("upkeep_tasks").insert(rows).select("id"));
 }
 
 export async function finishTask(id: string, done: string): Promise<Result> {
