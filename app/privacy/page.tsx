@@ -28,7 +28,7 @@ export default function Page() {
       <h3>Guests</h3>
       <p>Name, stay dates, number of guests, whether they bring a pet, booking reference, amount paid, how they left the home, any damage, review drafts and the host&apos;s notes. This comes from the host, their booking sites, their booking emails and their cleaner.</p>
       <p>Please don&apos;t put sensitive information in notes, such as someone&apos;s health, religion or ID documents. We don&apos;t ask for it and don&apos;t need it.</p>
-      <p><b>Gmail connection.</b> This is optional. A host can run a small script in their own Google account that looks for Airbnb booking confirmations and sends their text to us. We save the booking details from those emails, not the emails themselves. The host can remove the script at any time.</p>
+      <p><b>Gmail connection.</b> This is optional. A host can let a small Google script look in their Gmail every hour for Airbnb booking confirmations and send us their text. Google&apos;s permission lets the script read all their email, but it only opens those confirmations, and it can&apos;t send, change or delete anything. Hosts can use the script we publish, or run a private copy of their own. We save the booking details from those emails, not the emails themselves, and use them only to fill in that host&apos;s bookings. The host can disconnect at any time, in the app or in their Google account.</p>
       <p><b>Photos.</b> We shrink photos before they are uploaded, which also removes hidden location data. Invoices sent as PDF files are kept as they are.</p>
       <p><b>Technical information.</b> Our hosting providers keep logs that can include IP addresses, device details and the pages opened. If you turn on notifications, we store what is needed to reach that device.</p>
       <p><b>Cookies.</b> We use cookies only to keep you signed in and remember your choices. Answers to the first setup are kept on your device until you finish. We don&apos;t use advertising or tracking cookies.</p>
@@ -58,7 +58,7 @@ export default function Page() {
       <ul>
         <li><b>Supabase</b> stores the database, photos and files in Sydney, and handles sign-in.</li>
         <li><b>Vercel</b> runs the app, mainly from Sydney.</li>
-        <li><b>Google (Gmail)</b> sends sign-in codes and emails.</li>
+        <li><b>Google (Gmail)</b> sends sign-in codes and emails, and runs the Gmail connection for hosts who turn it on.</li>
         <li><b>Apple, Google and other browser makers</b> deliver notifications, if you turn them on.</li>
         <li><b>Anthropic (Claude)</b> helps us build and fix the app, and may process information when we use it to solve a problem.</li>
       </ul>

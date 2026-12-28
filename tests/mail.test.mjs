@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import vm from "node:vm";
 import { createClient } from "@supabase/supabase-js";
 import { parseConfirmation } from "../lib/airbnbMail.ts";
-import { MANIFEST, gmailScript } from "../lib/gmailScript.ts";
+import { readFileSync } from "node:fs";
+import { CONNECT_MANIFEST, MANIFEST, connectScript, connectUrl, gmailScript } from "../lib/gmailScript.ts";
 import { sampleDraft, toPayload } from "../lib/setup.ts";
 
 // Same shape as Airbnb's plain-text email, with an invented guest.
@@ -93,6 +94,65 @@ test("the Google script sends only guest bookings, over two pages, and sets its 
   assert.throws(() => ctx.check(), /didn't accept the key/);
 });
 
+test("the published script: no email leaves before Finish, then it checks, and Disconnect stops it", () => {
+  assert.equal(readFileSync(new URL("../google/Code.gs", import.meta.url), "utf8"), connectScript("https://host-tracker-blond.vercel.app"));
+  assert.equal(readFileSync(new URL("../google/appsscript.json", import.meta.url), "utf8"), CONNECT_MANIFEST);
+  assert.deepEqual(JSON.parse(CONNECT_MANIFEST).webapp, { access: "ANYONE", executeAs: "USER_ACCESSING" });
+  assert.deepEqual(JSON.parse(CONNECT_MANIFEST).oauthScopes, JSON.parse(MANIFEST).oauthScopes);
+
+  let store = new Map(), timers = [], sent = [], code = 401, now = Date.parse("2026-12-28T00:00:00Z"), scopes = 0, blocked = false;
+  const queries = [];
+  const timer = (fn) => ({ getHandlerFunction: () => fn });
+  const props = { getProperty: (k) => store.get(k) ?? null, setProperty: (k, v) => store.set(k, v), setProperties: (o) => Object.entries(o).forEach(([k, v]) => store.set(k, v)), deleteProperty: (k) => store.delete(k), deleteAllProperties: () => store.clear() };
+  const page = (html) => ({ html, setTitle() { return this; }, addMetaTag() { return this; } });
+  const ctx = vm.createContext({
+    console: { log() {}, error() {} }, Date: class extends Date { static now() { return now; } },
+    ScriptApp: { AuthMode: { FULL: 1 }, requireAllScopes: () => scopes++, getProjectTriggers: () => [...timers], deleteTrigger: (t) => (timers = timers.filter((x) => x !== t)),
+      newTrigger: (fn) => ({ timeBased: () => ({ everyHours: () => ({ create: () => timers.push(timer(fn)) }), after: () => ({ create: () => timers.push(timer(fn)) }) }) }) },
+    PropertiesService: { getUserProperties: () => props }, // each person's own, never shared ones
+    HtmlService: { createHtmlOutput: page },
+    Gmail: { Users: { Messages: {
+      list: (_, o) => { if (blocked) throw new Error("no permission"); if (o.q) queries.push(o.q); return { messages: [{ id: 1 }, { id: 2 }] }; },
+      get: (_, id) => ({ payload: { mimeType: "text/plain", headers: [{ name: "Subject", value: id === 1 ? subject : "Reservation confirmed for Praiano" }], body: { data: [...Buffer.from(id === 1 ? body() : "my own holiday")] } } }),
+    } } },
+    Utilities: { getUuid: randomUUID, base64DecodeWebSafe: (x) => x, newBlob: (b) => ({ getDataAsString: () => Buffer.from(b).toString("utf8") }) },
+    UrlFetchApp: { fetch: (url, o) => (sent.push({ url, key: o.headers["x-mail-key"], emails: JSON.parse(o.payload).emails }), { getResponseCode: () => code }) },
+  });
+  vm.runInContext(readFileSync(new URL("../google/Code.gs", import.meta.url), "utf8"), ctx);
+  const names = () => timers.map((t) => t.getHandlerFunction()).sort();
+
+  const key = ctx.doGet().html.match(/https:\/\/host-tracker-blond\.vercel\.app\/gmail#([0-9a-f-]{72})"/)[1];
+  assert.ok(ctx.doGet().html.includes(key), "opening it twice keeps the same key");
+  assert.equal(scopes, 2);
+  assert.deepEqual(names(), ["check", "first"]);
+  ctx.first(); // Finish not tapped yet
+  assert.deepEqual(sent, [{ url: "https://host-tracker-blond.vercel.app/api/mail", key, emails: [] }]);
+  assert.deepEqual(names(), ["check"]);
+
+  code = 200; sent = []; ctx.check();
+  assert.deepEqual(sent.map((x) => x.emails.length), [0, 1]);
+  assert.equal(parseConfirmation(sent[1].emails[0].subject, sent[1].emails[0].text).name, "Priya Müller");
+  const after = () => Number(queries.at(-1).match(/after:(\d+)/)[1]), whole = after();
+  ctx.check();
+  assert.ok(after() > whole + 300 * 86400, "later checks only look back a few days");
+  code = 500; ctx.check(); // a hiccup changes nothing
+  assert.deepEqual(names(), ["check"]);
+  code = 401; sent = []; ctx.check(); // disconnected
+  assert.deepEqual([names(), store.size, sent[0].emails], [[], 0, []]);
+
+  ctx.doGet(); now += 2 * 864e5; ctx.check(); // never finished
+  assert.deepEqual([names(), store.size], [[], 0]);
+  blocked = true;
+  assert.match(ctx.doGet().html, /tick every box/);
+  assert.equal(timers.length, 0);
+});
+
+test("only a published Google script's address makes a Connect button", () => {
+  const good = "https://script.google.com/macros/s/AKfy-cb_1/exec";
+  assert.equal(connectUrl(` ${good}\n`), good);
+  for (const bad of [undefined, "", "https://script.google.com/home/projects/x/edit", "https://script.google.com/macros/s/x/dev", "https://evil.example/macros/s/x/exec", "javascript:alert(1)"]) assert.equal(connectUrl(bad), "");
+});
+
 const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 test("the key only fills blanks on that host's own stays", { skip: !TEST_SECRET && "no local Supabase" }, async () => {
   const opts = { auth: { persistSession: false } };
@@ -132,5 +192,21 @@ test("the key only fills blanks on that host's own stays", { skip: !TEST_SECRET 
   assert.equal((await anon.rpc("mail_fill", { key, items })).data, 0, "sending again changes nothing");
   assert.ok((await a.db.rpc("mail_status")).data[0].seen_at);
   assert.equal((await b.db.rpc("mail_status")).data.length, 0);
+  // Connect Gmail: the host brings a key their script made.
+  const id = (x) => x.db.from("workspaces").select("id").single().then((r) => r.data.id), made = randomUUID() + randomUUID(), wsA = await id(a), wsB = await id(b);
+  assert.ok((await anon.rpc("mail_fill", { key: made, items: [] })).error, "opens nothing until it's confirmed");
+  assert.ok((await anon.rpc("mail_connect", { key: made, ws: wsA })).error);
+  assert.ok((await b.db.rpc("mail_connect", { key: made, ws: wsA })).error, "not for someone else's homes");
+  assert.ok((await a.db.rpc("mail_connect", { key: "short", ws: wsA })).error);
+  assert.ifError((await a.db.rpc("mail_connect", { key: made, ws: wsA })).error);
+  assert.ok((await anon.rpc("mail_fill", { key, items: [] })).error, "the old key stops");
+  assert.equal((await anon.rpc("mail_fill", { key: made, items: [] })).data, 0);
+  assert.ifError((await a.db.rpc("mail_connect", { key: made, ws: wsA })).error);
+  assert.ok((await a.db.rpc("mail_status")).data[0].seen_at, "finishing twice keeps it working");
+  assert.equal((await b.db.rpc("mail_connect", { key: made, ws: wsB })).error.code, "23505");
+  await b.db.rpc("mail_disconnect", { ws: wsA });
+  assert.equal((await anon.rpc("mail_fill", { key: made, items: [] })).data, 0, "nobody else can disconnect it");
+  assert.ifError((await a.db.rpc("mail_disconnect", { ws: wsA })).error);
+  assert.ok((await anon.rpc("mail_fill", { key: made, items: [] })).error);
   assert.ok((await a.db.schema("private").from("mail_keys").select("*")).error);
 });

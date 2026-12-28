@@ -70,7 +70,7 @@ If the app's address changes, schedule the timer again with the new one.
 
 ## Guest names from Gmail
 
-Airbnb's calendar has no guest names, so `/gmail` gives the host a small Google Apps Script to paste into their own Google account.
+Airbnb's calendar has no guest names, so `/gmail` connects the host's Gmail through a Google Apps Script we publish once (`google/README.md`, address in `GMAIL_CONNECT_URL`). Hosts who'd rather can paste a private copy into their own Google account.
 
 - The script (`lib/gmailScript.ts`) has read-only Gmail access. Every hour it finds Airbnb's "Reservation confirmed - ... arrives ..." emails and posts their text to `/api/mail`.
 - `lib/airbnbMail.ts` picks out the name, guests, pets and payout. The email itself isn't stored.

@@ -344,6 +344,32 @@ export async function makeHelper(): Promise<Result & { script?: string }> {
   return { script: gmailScript(await siteUrl(), key as string) };
 }
 
+/** The host confirms the key their Google script made. Until then it opens nothing. */
+export async function connectGmail(key: string, on: string): Promise<Result> {
+  const { supabase, w, ws } = await mine();
+  if (!w || on !== ws) return { error: MOVED };
+  if (typeof key !== "string" || !/^[0-9a-f-]{72}$/.test(key)) return { error: "That link isn't complete. Tap Connect Gmail and try again." };
+  const { error } = await supabase.rpc("mail_connect", { key, ws });
+  if (error) {
+    console.error("mail_connect failed", error.code); // never the key
+    return { error: error.code === "23505" ? "This Gmail is already filling in names for another host's homes. Disconnect it there first." : "We couldn't connect it just now. Try again in a minute." };
+  }
+  revalidatePath("/gmail");
+  return {};
+}
+
+export async function disconnectGmail(on: string): Promise<Result> {
+  const { supabase, w, ws } = await mine();
+  if (!w || on !== ws) return { error: MOVED };
+  const { error } = await supabase.rpc("mail_disconnect", { ws });
+  if (error) {
+    console.error("mail_disconnect failed", error.code, error.message);
+    return { error: FAILED };
+  }
+  revalidatePath("/gmail");
+  return {};
+}
+
 // ---- laundry
 
 export async function addLaundry(f: { propertyId: string; label: string; bags: string; items: string; sentOn: string; dueOn: string; cost: string }): Promise<Result> {

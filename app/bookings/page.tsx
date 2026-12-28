@@ -67,6 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
       <SiteKey />
       <p><Link href="/calendars" className="ap-link">Block these dates on your other booking sites</Link></p>
       <p><Link href="/bookings/import" className="ap-link">Add past bookings from a file</Link></p>
+      <p><Link href="/gmail" className="ap-link">Fill in Airbnb guest names from Gmail</Link></p>
 
       {months.map(([m, list]) => (
         <section key={m}>

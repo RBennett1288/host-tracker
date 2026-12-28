@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { stamp } from "@/lib/dates";
 import { loadWorkspace } from "@/lib/workspace";
+import { connectUrl } from "@/lib/gmailScript";
+import Connect, { Disconnect } from "./Connect";
 import Steps from "./Steps";
 
 export const metadata: Metadata = { title: "Guest names · Host Tracker" };
@@ -14,22 +16,30 @@ export default async function Page() {
   const seen = data?.seen_at ? new Date(data.seen_at) : null;
   const late = seen && Date.now() - seen.getTime() > 26 * 36e5;
   const when = seen && stamp(data!.seen_at!, zone);
+  const url = connectUrl(process.env.GMAIL_CONNECT_URL);
   return (
     <main className="wrap">
       <p><Link href="/settings" className="ap-back">Back to settings</Link></p>
       <h1 className="su-h">Guest names from Gmail</h1>
-      <p className="muted su-p">Airbnb&apos;s calendar only shares dates. Its confirmation emails have the guest&apos;s name, numbers and your payout. A small helper in your own Google account can send those here every hour.</p>
+      <p className="muted su-p">Airbnb&apos;s calendar only shares dates. Its confirmation emails have the guest&apos;s name, numbers and your payout. Connect your Gmail once and we fill those in for you, every hour.</p>
+      <Connect url={url} ws={workspace.id} host={workspace.host_name ?? ""} again={!!data} />
       <div className="su-card">
         <h3>Status</h3>
         {when && !late ? <p className="su-p">✓ Working. Last checked in {when}.</p>
-          : when ? <p className="ap-err">The helper hasn&apos;t checked in since {when}. Set it up again below.</p>
-          : <p className="muted su-p">{data ? "Waiting for the helper to check in. Finish the steps below, then refresh this page." : "Not set up yet."}</p>}
+          : when ? <p className="ap-err">Nothing has come from your Gmail since {when}. Connect it again {url ? "above" : "below"}.</p>
+          : <p className="muted su-p">{data ? "✓ Connected. Names start filling in within a few minutes, or an hour at most. Refresh this page to check." : "Not connected yet."}</p>}
+        {data && <Disconnect ws={workspace.id} />}
       </div>
       <div className="su-card">
         <h3>What it can and can&apos;t do</h3>
-        <p className="muted su-p">It can read your email but not send, change or delete it. It only looks for Airbnb&apos;s &ldquo;Reservation confirmed&rdquo; emails, and we keep just the name, guest numbers, pets and payout. It never writes over something you typed.</p>
+        <p className="muted su-p">Google&apos;s permission lets it read your email, but not send, change or delete any. It only looks for Airbnb&apos;s &ldquo;Reservation confirmed&rdquo; emails, and we keep just the name, guest numbers, pets and payout. It never writes over something you typed.</p>
+        <p className="muted su-p">You can stop it at any time with Disconnect, or in your Google account under third-party connections.</p>
       </div>
-      <Steps again={!!data} />
+      <div className="su-card">
+        <h3>Don&apos;t use Gmail, or not on Airbnb?</h3>
+        <p className="muted su-p"><Link href="/bookings/import">Upload a bookings file</Link> from Airbnb, Booking.com or Stayz to fill in names, or open a booking and type the name in.</p>
+      </div>
+      {url ? <details className="add"><summary>Prefer to run your own private copy?</summary><Steps again={!!data} /></details> : <Steps again={!!data} />}
     </main>
   );
 }
