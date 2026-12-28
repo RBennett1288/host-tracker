@@ -74,6 +74,13 @@ export const blankDraft = (propertyId: string, cleanerId: string): SetupDraft =>
   laundry: { use: false, name: "", contact: "", cost: "" },
 });
 
+/** A new host's first home. Its bins start empty, so skipping them never saves a guess. */
+export const firstProperty = (id: string): PropertyDraft => ({
+  ...blankProperty(id),
+  bins: { council: "", day: -1, weekly: [], alt: [], altFirst: "", altDate: "", calLink: "" },
+});
+export const firstDraft = (propertyId: string): SetupDraft => ({ ...blankDraft(propertyId, ""), props: [firstProperty(propertyId)], cleaners: [] });
+
 /** The demo's sample hosts, for trying the app out. */
 export function sampleDraft(newId: () => string, today: string): SetupDraft {
   const a = newId(), b = newId(), c = newId();
@@ -159,7 +166,8 @@ export function stepProblem(d: SetupDraft, step: number): string | null {
     for (const p of d.props) {
       const b = p.bins;
       if (b.council.length > 120) return `${p.name}: that council name is too long.`;
-      if (b.alt.length && !b.altDate) return `${p.name}: pick a week for the every-second-week bin.`;
+      if ((b.weekly.length || b.alt.length) && b.day < 0) return `${p.name}: tap the day your bins are collected.`;
+      if (b.alt.length && !b.altDate) return `${p.name}: choose which fortnightly bin goes out next.`;
       if (badLink(b.calLink)) return `${p.name}: the bin calendar link doesn't look right.`;
     }
   }
@@ -201,6 +209,9 @@ export function firstProblem(d: SetupDraft): { step: number; message: string } |
   return null;
 }
 
+/** Calendar links all have "ical" in them. A listing's own page is the usual mix-up. */
+export const looksLikeCalendar = (t: string) => /ical|\.ics\b/i.test(t);
+
 const num = (t: string) => (t.trim() ? Number(t) : null);
 
 /** Shape expected by the save_setup function in the database. */
@@ -237,7 +248,7 @@ export function toPayload(d: SetupDraft) {
       mortgage_amount: num(p.mortgage),
       mortgage_due_day: num(p.mortgageDay),
       council: p.bins.council.trim(),
-      collection_day: p.bins.day,
+      collection_day: p.bins.day < 0 ? 4 : p.bins.day, // not asked for when there are no bins
       weekly: p.bins.weekly,
       alternating: p.bins.alt,
       alternate_first: p.bins.altFirst,

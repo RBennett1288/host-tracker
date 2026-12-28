@@ -8,9 +8,9 @@ import { PLATFORMS, type PropertyDraft, type SetupDraft } from "@/lib/setup";
 import { shrink } from "@/lib/shrink";
 import { uploadPhoto } from "./actions";
 
-// The questions themselves, shared by the first-run setup and the pages in Settings.
+// The full questions, used by the pages in Settings. A first visit asks shorter ones (First.tsx).
 
-const HOURS = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5", "6", "7", "8"];
+export const HOURS = ["1", "1.5", "2", "2.5", "3", "3.5", "4", "4.5", "5", "6", "7", "8"];
 const WARN_DAYS = ["3", "5", "7", "10", "14", "21", "30"];
 
 const text = (value: string, onChange: (v: string) => void, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -24,7 +24,8 @@ const photoUrl = (path: string) => `/photo?p=${encodeURIComponent(path)}`;
 type HomeProps = { p: PropertyDraft; set: (x: Partial<PropertyDraft>) => void };
 type HostProps = { d: Pick<SetupDraft, "selfClean" | "rate" | "deadline" | "laundry">; set: (x: Partial<SetupDraft>) => void; symbol: string };
 
-export function HomeDetails({ p, set, symbol, onPhoto }: HomeProps & { symbol: string; onPhoto: (busy: boolean, error: string) => void }) {
+/** Shrinks and uploads a home's photo as soon as it's picked. */
+export function usePhoto(p: PropertyDraft, set: HomeProps["set"], onPhoto: (busy: boolean, error: string) => void) {
   const [uploading, setUploading] = useState(false);
   async function addPhoto(file: File | undefined) {
     if (!file) return;
@@ -43,6 +44,12 @@ export function HomeDetails({ p, set, symbol, onPhoto }: HomeProps & { symbol: s
     setUploading(false);
     onPhoto(false, error);
   }
+  const input = <input type="file" accept="image/*" disabled={uploading} onChange={(e) => { addPhoto(e.target.files?.[0]); e.target.value = ""; }} />;
+  return { uploading, url: p.photoPath ? photoUrl(p.photoPath) : undefined, input };
+}
+
+export function HomeDetails({ p, set, symbol, onPhoto }: HomeProps & { symbol: string; onPhoto: (busy: boolean, error: string) => void }) {
+  const { uploading, url, input } = usePhoto(p, set, onPhoto);
   return (
     <>
               <label className="su-f">What do you call this property?
@@ -70,10 +77,9 @@ export function HomeDetails({ p, set, symbol, onPhoto }: HomeProps & { symbol: s
                 </label>
               </div>
               <label className="su-f">Photo for the header
-                <span className="su-photo" style={{ position: "relative", backgroundImage: p.photoPath ? `url(${photoUrl(p.photoPath)})` : undefined }}>
+                <span className="su-photo" style={{ position: "relative", backgroundImage: url && `url(${url})` }}>
                   <span className={p.photoPath ? "su-tag" : ""}>{uploading ? "Adding photo…" : p.photoPath ? "Change photo" : "Tap to add a photo"}</span>
-                  <input type="file" accept="image/*" disabled={uploading}
-                    onChange={(e) => { addPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+                  {input}
                 </span>
               </label>
               <label className="su-f">How do guests and cleaners get in? <small>Only shown to the cleaner on the day of their clean</small>

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { binsFor, nextBinNight } from "../lib/bins.ts";
 import { formatTime, parseTime } from "../lib/dates.ts";
-import { blankDraft, firstProblem, sampleDraft, tidyLink, toPayload } from "../lib/setup.ts";
+import { blankDraft, firstDraft, firstProblem, looksLikeCalendar, stepProblem, sampleDraft, tidyLink, toPayload } from "../lib/setup.ts";
 
 const rules = { day: 4, weekly: ["general"], alt: ["recycle", "green"], altFirst: "recycle", altDate: "2026-12-28" };
 
@@ -55,4 +55,24 @@ test("blank cleaner rows are ignored; 'all properties' is filled in on save", ()
   assert.deepEqual(toPayload(d).cleaners, []);
   Object.assign(d.cleaners[0], { name: "Jess", email: " Jess@Example.com " });
   assert.deepEqual(toPayload(d).cleaners, [{ id: "c1", name: "Jess", email: "jess@example.com", property_ids: ["p1"] }]);
+});
+
+test("a first visit can skip everything but the name", () => {
+  const d = firstDraft("p1");
+  d.props[0].name = "Beach House";
+  assert.equal(firstProblem(d), null);
+  const [p] = toPayload(d).properties;
+  assert.deepEqual([p.collection_day, p.weekly, p.alternating, p.alternate_week_of], [4, [], [], null]);
+  assert.deepEqual(toPayload(d).cleaners, []);
+  Object.assign(d.props[0].bins, { weekly: ["general"], alt: ["recycle", "green"] });
+  assert.match(stepProblem(d, 1), /tap the day/);
+  d.props[0].bins.day = 2;
+  assert.match(stepProblem(d, 1), /fortnightly bin goes out next/);
+  Object.assign(d.props[0].bins, { altFirst: "recycle", altDate: "2026-12-29" });
+  assert.equal(firstProblem(d), null);
+});
+
+test("a listing page isn't mistaken for a calendar link", () => {
+  for (const l of ["https://www.airbnb.com.au/calendar/ical/1.ics?t=x", "https://ical.booking.com/v1/export?t=x", "http://www.stayz.com.au/icalendar/x.ics"]) assert.ok(looksLikeCalendar(l), l);
+  for (const l of ["https://www.airbnb.com.au/rooms/123", "https://www.booking.com/hotel/au/x.html", ""]) assert.ok(!looksLikeCalendar(l), l);
 });
