@@ -10,6 +10,7 @@ import { useSave } from "@/app/useSave";
 import type { Home, Person } from "@/lib/board";
 import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, stamp, toMinutes, weekday, weekdayLetter, whenText } from "@/lib/dates";
 import { cleanWindow, FEED_LABEL, liveStays, nextAfter, noCleaner, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import { CancelForm, Kept, PutBack } from "./Cancel";
 import type { TabProps } from "./Property";
 
 const DAYS = 28, W = 46;
@@ -19,6 +20,7 @@ export default function Bookings({ home, today, minutes, cleaners, opened }: Pic
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
   const [jump, setJump] = useState({ id: opened, n: 0 });
   useEffect(() => { if (opened) setJump((j) => ({ id: opened, n: j.n + 1 })); }, [opened]);
+  const [note, setNote] = useState("");
   const open = (id: string) => { setFilter("all"); setJump((j) => ({ id, n: j.n + 1 })); };
 
   const live = liveStays(home.stays);
@@ -64,7 +66,8 @@ export default function Bookings({ home, today, minutes, cleaners, opened }: Pic
         <div className="bfilters">
           {FILTERS.map(([key, label]) => <button type="button" key={key} aria-pressed={filter === key} className={filter === key ? "on" : ""} onClick={() => setFilter(key)}>{label}</button>)}
         </div>
-        {shown.map((s) => <Row key={s.id} stay={s} next={nextAfter(live, s)} home={home} cleaners={cleaners} today={today} jump={jump.id === s.id ? jump.n : 0} startOpen={opened === s.id} />)}
+        {note && <p role="status" className="ok">{note}</p>}
+        {shown.map((s) => <Row key={s.id} said={setNote} stay={s} next={nextAfter(live, s)} home={home} cleaners={cleaners} today={today} jump={jump.id === s.id ? jump.n : 0} startOpen={opened === s.id} />)}
         {!shown.length && <div className="card"><p className="muted" style={{ margin: 0 }}>{upcoming.length ? "No stays match this filter." : "No stays yet. Add one below, or paste your calendar links in Setup."}</p></div>}
         <AddBooking home={home} />
         {hidden.length > 0 && (
@@ -76,7 +79,7 @@ export default function Bookings({ home, today, minutes, cleaners, opened }: Pic
       </section>
       <section>
         <details className="pastbox" style={{ marginTop: 0 }}>
-          <summary>Past stays ({past.length})</summary>
+          <summary>Past and cancelled stays ({past.length})</summary>
           <div id="past">
             <p><a href="/bookings/import" className="ap-link">Add past bookings from a file</a></p>
             {past.map((s) => <StayCard key={s.id} stay={s} home={home} cleaners={cleaners} today={today} past />)}
@@ -131,8 +134,8 @@ function Feeds({ home }: { home: Home }) {
   );
 }
 
-function Row({ stay, next, home, cleaners, today, jump, startOpen }: {
-  stay: Stay; next?: Stay; home: Home; cleaners: Person[]; today: string; jump: number; startOpen: boolean;
+function Row({ stay, next, home, cleaners, today, jump, startOpen, said }: {
+  said: (t: string) => void; stay: Stay; next?: Stay; home: Home; cleaners: Person[]; today: string; jump: number; startOpen: boolean;
 }) {
   const box = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(startOpen);
@@ -154,16 +157,17 @@ function Row({ stay, next, home, cleaners, today, jump, startOpen }: {
           {noCleaner(stay) ? <em className="bad">No cleaner</em> : next?.checkin === stay.checkout && <em>Same-day</em>}
         </div>
       </summary>
-      <StayCard stay={stay} next={next} home={home} cleaners={cleaners} today={today} />
+      <StayCard stay={stay} next={next} home={home} cleaners={cleaners} today={today} said={said} />
     </details>
   );
 }
 
-function StayCard({ stay, next, home, cleaners, today, past }: {
-  stay: Stay; next?: Stay; home: Home; cleaners: Person[]; today: string; past?: boolean;
+function StayCard({ stay, next, home, cleaners, today, past, said }: {
+  stay: Stay; next?: Stay; home: Home; cleaners: Person[]; today: string; past?: boolean; said?: (t: string) => void;
 }) {
   const { dollars, symbol } = useMoney();
   const [editing, setEditing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const { busy, run, problem } = useSave();
   const inDays = daysBetween(today, stay.checkin), outDays = daysBetween(today, stay.checkout);
   const who = whoText(stay, cleaners);
@@ -180,7 +184,7 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
         : <div className="cd stay"><b>{outDays}</b><span>{outDays === 0 ? "checks out today" : `day${outDays === 1 ? "" : "s"} until check-out`}</span></div>)}
       <div className="bk-top">
         <div className="bk-name">{stay.name}{stay.dog && " 🐕"} <Site stay={stay} /></div>
-        <div className="bk-money">{stay.payout ? dollars(stay.payout) : <span className="muted">{symbol} –</span>}</div>
+        <div className="bk-money">{stay.cancelled && stay.kept != null ? dollars(stay.kept) : stay.payout ? dollars(stay.payout) : <span className="muted">{symbol} –</span>}</div>
       </div>
       <div className="bk-dates">{niceDate(stay.checkin)} → {niceDate(stay.checkout)}</div>
       <div className="bk-facts">
@@ -204,13 +208,17 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
         </div>
       )}
       {stay.notes && <div className="bk-notes">{stay.notes}</div>}
-      <div className="ap-acts">
+      {stay.cancelled && <Kept stay={stay} home={home} today={today} />}
+      {cancelling && <CancelForm stay={stay} home={home} today={today} close={() => setCancelling(false)} said={said} />}
+      {!cancelling && <div className="ap-acts">
         {!stay.cancelled && <button type="button" className="ghost small" onClick={() => setEditing(true)}>Edit</button>}
         {!stay.cancelled && inDays <= 0 && <a className="ap-link" href={`/maintenance?guest=${stay.id}`}>Log an extra job</a>}
+        {stay.source === "manual" && !stay.cancelled && !past && !stay.cleaned && <button type="button" className="ghost small" onClick={() => setCancelling(true)}>Guest cancelled</button>}
+        {stay.source === "manual" && stay.cancelled && stay.checkout >= today && <PutBack stay={stay} />}
         {stay.source === "manual"
           ? <button type="button" className="ghost small" disabled={busy} onClick={() => ask(`Delete ${stay.name}'s booking? This can't be undone.`).then((ok) => ok && run(() => deleteBooking(stay.id)))}>Delete</button>
           : !past && <button type="button" className="ghost small" disabled={busy} onClick={() => ask("Hide these dates? Use this when it's you blocking the calendar, not a guest. You can bring it back later.").then((ok) => ok && run(() => hideBooking(stay.id, true)))}>Not a guest</button>}
-      </div>
+      </div>}
       {problem}
     </div>
   );

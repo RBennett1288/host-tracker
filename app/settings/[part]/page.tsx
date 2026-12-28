@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import AddCleaner from "@/app/cleaning/AddCleaner";
 import Shell from "@/app/Shell";
+import { rowToPolicy } from "@/lib/cancel";
 import { mailReady } from "@/lib/mailer";
 import { moneyFormat } from "@/lib/region";
 import { rowsToDraft } from "@/lib/setup";
@@ -10,6 +11,7 @@ import { siteUrl } from "@/lib/tell";
 import { loadWorkspace } from "@/lib/workspace";
 import Form from "../Form";
 import { CleanerRow, HostRules, Mortgages } from "../Parts";
+import CancelPolicy from "../CancelPolicy";
 import { EmailCheck, Managers } from "../Team";
 
 export const metadata: Metadata = { title: "Settings · Host Tracker" };
@@ -18,6 +20,7 @@ const PAGES = {
   you: ["You, country and tax", undefined],
   cleaners: ["Cleaners", "Who they are and which homes they clean"],
   cleaning: ["Cleaner pay and warnings", undefined],
+  cancellation: ["Cancellation policy", "What a guest gets back when they cancel"],
   laundry: ["Laundry", "Do you use a laundry service?"],
   mortgage: ["Mortgage or rent", "What you pay each month for each home"],
   managers: ["Managers", "People who help you run your homes"],
@@ -54,6 +57,10 @@ export default async function Page({ params }: { params: Promise<{ part: string 
     const [list, site] = await Promise.all([supabase.from("managers").select("id, name, email, user_id").eq("workspace_id", w.id).order("created_at"), siteUrl()]);
     if (list.error) throw new Error("Could not load managers: " + list.error.message);
     body = <Managers ws={w.id} host={w.host_name} link={`${site}/sign-in?manager=1`} list={list.data.map((m) => ({ id: m.id, name: m.name, email: m.email, joined: !!m.user_id }))} />;
+  } else if (part === "cancellation") {
+    const got = await supabase.from("cancel_policies").select("rules, clean_back, note, airbnb, airbnb_long").eq("workspace_id", w.id).maybeSingle();
+    if (got.error) throw new Error("Could not load the cancellation policy: " + got.error.message);
+    body = <CancelPolicy ws={w.id} saved={rowToPolicy(got.data)} au={w.country === "AU"} />;
   } else if (part === "mortgage") {
     body = <Mortgages ws={w.id} symbol={symbol} initial={draft.props.map(({ id, name, mortgage, mortgageDay }) => ({ id, name, mortgage, mortgageDay }))} />;
   } else {

@@ -6,6 +6,7 @@ import { todayIn } from "@/lib/dates";
 import HideHomes from "./HideHomes";
 import Reset from "./Reset";
 import { switchHost } from "@/app/actions";
+import { policyLines, rowToPolicy } from "@/lib/cancel";
 import { COUNTRIES, moneyFormat } from "@/lib/region";
 import { one } from "@/lib/setup";
 import { myBilling } from "@/lib/billing";
@@ -15,9 +16,9 @@ export const metadata: Metadata = { title: "Settings · Host Tracker" };
 
 export default async function Page() {
   const { supabase, email, userId, all, workspace: w, isOwner, properties, cleaners } = await loadWorkspace();
-  const [{ data: alsoCleans }, { data: invited }, { data: coming }, billing] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites"),
+  const [{ data: alsoCleans }, { data: invited }, { data: coming }, billing, policy] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites"),
     supabase.from("bookings").select("property_id").eq("workspace_id", w.id).gte("checkout", todayIn(w.time_zone)).is("cancelled_at", null).eq("hidden", false),
-    isOwner ? myBilling(supabase) : null]);
+    isOwner ? myBilling(supabase) : null, supabase.from("cancel_policies").select("rules, clean_back, note, airbnb, airbnb_long").eq("workspace_id", w.id).maybeSingle()]);
   const ready = !!w.setup_done_at;
   const { symbol, wholeDollars } = moneyFormat(w);
   const showing = properties.filter((p) => !p.hidden), hidden = properties.filter((p) => p.hidden);
@@ -55,6 +56,7 @@ export default async function Page() {
               <h2>Running costs and rules</h2>
               <div className="card rows">
                 {row("/settings/cleaning", "Cleaner pay and warnings", `${w.cleaner_rate == null ? "Pay not set" : `${symbol}${Number(w.cleaner_rate)} an hour`}, warn me ${w.cleaner_warning_days} days before`)}
+                {row("/settings/cancellation", "Cancellation policy", policy.data ? policyLines(rowToPolicy(policy.data)!)[0] : "Not set")}
                 {row("/settings/laundry", "Laundry", w.laundry_used ? w.laundry_name || "Using a laundry service" : "We wash it ourselves")}
                 {row("/settings/mortgage", "Mortgage or rent", bills.length ? bills.map((v) => `${wholeDollars(Number(v.mortgage_amount))}, due on day ${v.mortgage_due_day}`).join("; ") : "Not set")}
               </div>

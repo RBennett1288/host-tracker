@@ -154,3 +154,9 @@ answers 503, never an empty calendar, because that would open up taken dates.
 - `private.billing` only links a person to their Stripe customer. The rest is read from Stripe on each visit, so there are no webhooks to set up.
 - A missed payment shows a reminder. Nothing is switched off.
 - Before real payments: decide prices, add Stripe to the privacy policy, publish paid terms, allow a live key, cancel the subscription when an account is closed, and add payments to the host's costs.
+
+## Cancellations
+
+- `/settings/cancellation` holds one policy per host (`cancel_policies`, hosts and managers only): their rules for direct bookings, and which policy they've picked on Airbnb. `lib/cancel.ts` works out what they'd keep. For Airbnb that's only an estimate, which the host confirms.
+- `bookings.kept` is what the host keeps from a cancelled stay; null means they haven't said. `worth()` in `lib/stays.ts` is the amount every money figure uses. It counts as income only once ticked as paid.
+- Calendar stays are cancelled by the hourly check. Typed-in ones have a "Guest cancelled" button. Either way the clean goes and the cleaner is told. If a stay comes back, `undo_kept` clears the fee and its paid tick.

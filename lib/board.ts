@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { addDays, dateOf, dayOfMonth, formatTime, minutesIn, todayIn } from "./dates";
+import { rowToPolicy } from "./cancel";
 import { mailReady } from "./mailer";
 import { one, PLATFORMS } from "./setup";
 import { reportLate, rowToStay, type BookingRow, type FeedRow, type Report, type Stay } from "./stays";
@@ -44,15 +45,16 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
   let reports = only(supabase.from("closeouts").select("*").eq("workspace_id", workspace.id));
   if (!propertyId) reports = reports.is("acked_at", null);
 
-  const [b, f, l, s, r, t] = await Promise.all([
+  const [b, f, l, s, r, t, c] = await Promise.all([
     bookings(),
     only(supabase.from("feeds").select("*").eq("workspace_id", workspace.id)),
     laundry.order("sent_on", { ascending: false }).limit(300),
     only(supabase.from("stock_items").select("*").eq("workspace_id", workspace.id)).order("created_at"),
     reports.order("clean_date", { ascending: false }).limit(50),
     supabase.from("job_mail").select("clean_id, cleaner_id, told, error").eq("workspace_id", workspace.id).order("sent_at", { ascending: false, nullsFirst: true }).limit(500),
+    supabase.from("cancel_policies").select("rules, clean_back, note, airbnb, airbnb_long").eq("workspace_id", workspace.id).maybeSingle(),
   ]);
-  for (const x of [b, f, l, s, r, t]) if (x.error) throw new Error("Could not load: " + x.error.message);
+  for (const x of [b, f, l, s, r, t, c]) if (x.error) throw new Error("Could not load: " + x.error.message);
 
   const stays = (b.data as BookingRow[]).map((x) => rowToStay(x, isOwner ? "You" : workspace.host_name.trim() || "The host", workspace.time_zone));
   // What each booked cleaner has been emailed, for the job board.
@@ -85,6 +87,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
       checkinText: formatTime(p.checkin_time),
       checkoutText: formatTime(p.checkout_time),
       mortgage: mine?.mortgage_amount && mine.mortgage_due_day ? { amount: Number(mine.mortgage_amount), day: mine.mortgage_due_day } : null,
+      policy: rowToPolicy(c.data),
       cleanFee: mine?.clean_fee == null ? null : Number(mine.clean_fee),
       entry: mine?.entry_notes ?? "",
       links: [

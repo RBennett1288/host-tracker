@@ -1,5 +1,5 @@
 import { addDays, daysBetween, isDate } from "./dates.ts";
-import { earns, nextDue, type Stay } from "./stays.ts";
+import { earns, nextDue, worth, type Stay } from "./stays.ts";
 import { addMonths, type Job } from "./upkeep.ts";
 
 // Costs, other income and the mortgage. Free of server code, so pages and tests can share it.
@@ -31,7 +31,7 @@ export type Line = {
 export function moneyLines({ items, payments, jobs, laundry }: Books, stays: Stay[], today: string): Line[] {
   const plain = { tax: null, receipt: null };
   const list: Line[] = [
-    ...stays.filter((s) => earns(s) && s.paidOn).map((s): Line => ({ ...plain, key: "s" + s.id, home: s.propertyId, date: s.paidOn!, type: "payout", what: s.name, category: "Guest payout", amount: s.payout! })),
+    ...stays.filter((s) => earns(s) && s.paidOn).map((s): Line => ({ ...plain, key: "s" + s.id, home: s.propertyId, date: s.paidOn!, type: "payout", what: s.name, category: s.cancelled ? "Cancellation fee" : "Guest payout", amount: worth(s) })),
     ...items.map((x): Line => ({ key: "i" + x.id, home: x.property_id, date: x.on_date, type: x.kind, what: x.what, category: x.category, amount: x.amount, tax: x.tax, receipt: x.receipt_path, item: x })),
     ...payments.map((x): Line => ({ ...plain, key: "p" + x.id, home: x.property_id, date: x.paid_on, type: "mortgage", what: "Mortgage or rent", category: "Mortgage or rent", amount: x.amount, month: x.month })),
     ...laundry.filter((x) => x.cost && x.sent_on <= today).map((x): Line => ({ ...plain, key: "l" + x.id, home: x.property_id, date: x.sent_on, type: "cost", what: `Laundry, ${x.label}'s clean`, category: "Linen and supplies", amount: x.cost!, href: `/p/${x.property_id}?tab=clean` })),

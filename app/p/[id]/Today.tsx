@@ -7,11 +7,13 @@ import { useMoney, useRegion } from "@/app/Region";
 import { useSave } from "@/app/useSave";
 import { BINS } from "@/lib/bins";
 import { daysBetween, niceDate, whenText } from "@/lib/dates";
-import { alertsFor, liveStays, nextClean, nextIn, payoutDate, payouts, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import { alertsFor, liveStays, nextClean, nextIn, payoutDate, payouts, plural, stayingNow, whoText, worth, type Stay } from "@/lib/stays";
 import Site from "@/app/Site";
 import ItemForm from "@/app/money/ItemForm";
 import { dueIn } from "@/app/money/Mortgage";
 import { mortgageMonths, nextMortgage } from "@/lib/money";
+import type { Home } from "@/lib/board";
+import { Kept } from "./Cancel";
 import type { TabProps } from "./Property";
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
@@ -28,8 +30,8 @@ export default function Today({ home, today, cleaners, bin, money, lists, warnin
   // New bookings and stock have their own cards below, so they aren't repeated here.
   const alerts = alertsFor({ ...home, today, warningDays, outOfStock: [] }).filter((a) => a.title !== "New booking" && a.title !== "Booking cancelled");
   const { paid, expected, months } = payouts(home.stays, today);
-  const paidMonth = paid.filter((s) => s.paidOn!.startsWith(today.slice(0, 7))).reduce((n, s) => n + s.payout!, 0);
-  const toArrive = (months.find(([m]) => m === today.slice(0, 7))?.[1] ?? []).reduce((n, s) => n + s.payout!, 0);
+  const paidMonth = paid.filter((s) => s.paidOn!.startsWith(today.slice(0, 7))).reduce((n, s) => n + worth(s), 0);
+  const toArrive = (months.find(([m]) => m === today.slice(0, 7))?.[1] ?? []).reduce((n, s) => n + worth(s), 0);
   const late = expected.filter((s) => daysBetween(payoutDate(s), today) > 5);
   const reminders = lists.filter((x) => x.kind === "reminder").length;
   const bill = home.mortgage && nextMortgage(mortgageMonths(home.mortgage.amount, home.mortgage.day, money.books.payments, today));
@@ -58,13 +60,13 @@ export default function Today({ home, today, cleaners, bin, money, lists, warnin
       {added && show === "" && <p role="status" className="ok">Saved. You'll find it under Money.</p>}
       {show === "bins" && (binCard ?? <div className="card ap-soon">Set your bin day in Settings.</div>)}
 
-      {fresh.map((s) => <NewStay key={s.id} stay={s} open={() => go("bookings", s.id)} />)}
+      {fresh.map((s) => <NewStay key={s.id} stay={s} home={home} today={today} open={() => go("bookings", s.id)} />)}
       {show !== "bins" && bin && binDays <= 1 && binCard}
       {alerts.map((a) => (
         <div key={a.key} className="talert"><strong>{a.title}</strong>{a.text}. <button type="button" className="ap-link" onClick={() => go(a.tab)}>{a.tab === "clean" ? "Open the clean" : "Open Bookings"}</button></div>
       ))}
       {late.map((s) => (
-        <div key={s.id} className="talert"><strong>Payout not ticked off:</strong> {dollars(s.payout!)} for {s.name}, expected {niceDate(payoutDate(s))}. <button type="button" className="ap-link" onClick={() => go("money")}>Check it</button></div>
+        <div key={s.id} className="talert"><strong>Payout not ticked off:</strong> {dollars(worth(s))} for {s.name}, expected {niceDate(payoutDate(s))}. <button type="button" className="ap-link" onClick={() => go("money")}>Check it</button></div>
       ))}
 
       {next ? (
@@ -111,7 +113,7 @@ export default function Today({ home, today, cleaners, bin, money, lists, warnin
   );
 }
 
-function NewStay({ stay, open }: { stay: Stay; open: () => void }) {
+function NewStay({ stay, home, today, open }: { stay: Stay; home: Home; today: string; open: () => void }) {
   const { dollars } = useMoney();
   const { busy, run, problem } = useSave();
   return (
@@ -121,6 +123,7 @@ function NewStay({ stay, open }: { stay: Stay; open: () => void }) {
       <span>{span(stay)}</span>
       <b>{stay.payout ? dollars(stay.payout) : ""}</b>
       {!stay.cancelled && <button type="button" className="ap-link" onClick={open}>Add the guest&apos;s name and payout</button>}
+      {stay.cancelled && <div className="cx-t"><Kept stay={stay} home={home} today={today} /></div>}
       <label className="tnew-ack"><input type="checkbox" checked={busy} disabled={busy} onChange={() => run(() => ackBooking(stay.id))} /> {stay.cancelled ? "Got it: clear this" : "Got it: move to Bookings"}</label>
       {problem}
     </div>

@@ -59,7 +59,7 @@ test("same-day changeovers, clashes and alerts", () => {
   assert.equal(clashes(liveStays([a, b])).length, 0, "back-to-back is not a clash");
   const c = stay("c", "2026-12-30", "2027-01-02");
   assert.equal(clashes(liveStays([a, b, c])).length, 1);
-  assert.equal(clashes(liveStays([a, b, stay("c", "2026-12-30", "2027-01-02", { cancelled_at: "x" })])).length, 0);
+  assert.equal(clashes(liveStays([a, b, stay("c", "2026-12-30", "2027-01-02", { cancelled_at: "2026-12-20T00:00:00Z" })])).length, 0);
   const titles = alertsFor({ name: "H", times, stays: [a, b, c], feeds: [], outOfStock: ["Soap"], today, warningDays: 5 }).map((x) => x.title);
   assert.deepEqual(titles, ["Double booking", "No cleaner", "Tight changeover", "Out of stock"]);
 });
@@ -75,7 +75,7 @@ test("payouts: paid, expected, overdue ones roll into this month, cancelled ones
     stay("paid", "2026-12-01", "2026-12-03", { payout: 100, paid_on: "2026-12-02" }),
     stay("late", "2026-11-01", "2026-11-03", { payout: 50 }),
     stay("soon", "2027-01-31", "2027-02-03", { payout: 70 }),
-    stay("off", "2027-01-05", "2027-01-08", { payout: 999, cancelled_at: "x" }),
+    stay("off", "2027-01-05", "2027-01-08", { payout: 999, cancelled_at: "2026-12-20T00:00:00Z" }),
   ], today);
   assert.equal(p.paidTotal, 100);
   assert.equal(p.expectedTotal, 120);

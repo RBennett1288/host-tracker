@@ -6,6 +6,7 @@ import { isDate, niceDate, todayIn } from "@/lib/dates";
 import { readSettings, type SettingsForm } from "@/lib/region";
 import { cleanTicks, isComms, isCondition, type Comms, type Condition } from "@/lib/review";
 import { rowToStay, type BookingRow } from "@/lib/stays";
+import { readPolicy, type PolicyForm } from "@/lib/cancel";
 import { readTemplate, type Info, type TemplateForm } from "@/lib/messages";
 import { mailReady, sendTest } from "@/lib/mailer";
 import { readJob, readStarters, readTask, type Claim, type JobForm, type StarterPick, type TaskForm } from "@/lib/upkeep";
@@ -69,6 +70,14 @@ export type BookingForm = {
   guests: string; payout: string; dog: boolean; notes: string; host: boolean; cleanerId: string;
 };
 
+/** Another real stay on any of these nights. */
+async function clash(supabase: Awaited<ReturnType<typeof mine>>["supabase"], home: string, checkin: string, checkout: string, not?: string) {
+  let q = supabase.from("bookings").select("*").eq("property_id", home).is("cancelled_at", null).eq("hidden", false).lt("checkin", checkout).gt("checkout", checkin);
+  if (not) q = q.neq("id", not);
+  const other = (await q.limit(1)).data?.[0] as BookingRow | undefined;
+  return other && rowToStay({ ...other, cleans: null });
+}
+
 export async function saveBooking(f: BookingForm): Promise<Result> {
   const { supabase, ws } = await mine();
   if (!isId(f.propertyId) || (f.id && !isId(f.id))) return { error: FAILED };
@@ -92,14 +101,8 @@ export async function saveBooking(f: BookingForm): Promise<Result> {
   if (!isDate(f.checkin) || !isDate(f.checkout)) return { error: "Pick the check-in and check-out dates." };
   if (f.checkout <= f.checkin) return { error: "Check-out needs to be after check-in." };
   if (Date.parse(f.checkout) - Date.parse(f.checkin) > 400 * 864e5) return { error: "That stay is too long. Check the dates." };
-  let clash = supabase.from("bookings").select("*").eq("property_id", f.propertyId).is("cancelled_at", null).eq("hidden", false)
-    .lt("checkin", f.checkout).gt("checkout", f.checkin);
-  if (f.id) clash = clash.neq("id", f.id);
-  const other = (await clash.limit(1)).data?.[0] as BookingRow | undefined;
-  if (other) {
-    const s = rowToStay({ ...other, cleans: null });
-    return { error: `Those dates clash with ${s.name}, ${niceDate(s.checkin)} to ${niceDate(s.checkout)}. If it's the same guest, open that booking and edit it.` };
-  }
+  const s = await clash(supabase, f.propertyId, f.checkin, f.checkout, f.id);
+  if (s) return { error: `Those dates clash with ${s.name}, ${niceDate(s.checkin)} to ${niceDate(s.checkout)}. If it's the same guest, open that booking and edit it.` };
 
   const row = { ...details, checkin: f.checkin, checkout: f.checkout };
   await tellCleaners(supabase, ws);
@@ -125,6 +128,58 @@ export async function hideBooking(id: string, hidden: boolean): Promise<Result> 
   if (!isId(id)) return { error: FAILED };
   await tellCleaners(supabase, ws);
   return finish("hideBooking", await supabase.from("bookings").update({ hidden: hidden === true }).eq("id", id).select("id"));
+}
+
+// ---- cancellations
+
+const TYPED = "Type the amount as a number, like 250.";
+
+/** Cancels a booking the host typed in. Ones from a booking site follow its calendar instead. */
+export async function cancelBooking(id: string, kept: string, paid: boolean): Promise<Result> {
+  const { supabase, ws, today } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  const amount = number(kept, 9999999);
+  if (amount === undefined) return { error: TYPED };
+  const old = await supabase.from("bookings").select("paid_on, cleans(done_at)").eq("id", id).eq("source", "manual").is("cancelled_at", null).gte("checkout", today).maybeSingle();
+  if (!old.data) return { error: old.error ? FAILED : "That booking has changed. Refresh the page and look again." };
+  if ([old.data.cleans].flat().some((c) => c?.done_at)) return { error: "This stay has already been cleaned, so it can't be cancelled." };
+  await tellCleaners(supabase, ws);
+  return finish("cancelBooking", await supabase.from("bookings")
+    .update({ cancelled_at: new Date().toISOString(), kept: amount ?? 0, paid_on: paid === true ? old.data.paid_on ?? today : null })
+    .eq("id", id).eq("source", "manual").is("cancelled_at", null).select("id"));
+}
+
+/** What the host keeps from a stay that's already cancelled. */
+export async function saveKept(id: string, kept: string, paid: boolean): Promise<Result> {
+  const { supabase, today } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  const amount = number(kept, 9999999);
+  if (amount === undefined) return { error: TYPED };
+  const old = await supabase.from("bookings").select("paid_on").eq("id", id).not("cancelled_at", "is", null).maybeSingle();
+  if (!old.data) return { error: old.error ? FAILED : "That booking has changed. Refresh the page and look again." };
+  return finish("saveKept", await supabase.from("bookings").update({ kept: amount ?? 0, paid_on: paid === true ? old.data.paid_on ?? today : null })
+    .eq("id", id).not("cancelled_at", "is", null).select("id"));
+}
+
+/** For a booking cancelled by mistake. */
+export async function restoreBooking(id: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (!isId(id)) return { error: FAILED };
+  const old = await supabase.from("bookings").select("property_id, checkin, checkout").eq("id", id).eq("source", "manual").not("cancelled_at", "is", null).maybeSingle();
+  if (!old.data) return { error: old.error ? FAILED : "That booking has changed. Refresh the page and look again." };
+  const s = await clash(supabase, old.data.property_id, old.data.checkin, old.data.checkout, id);
+  if (s) return { error: `Those dates are now taken by ${s.name}, ${niceDate(s.checkin)} to ${niceDate(s.checkout)}.` };
+  await tellCleaners(supabase, ws);
+  return finish("restoreBooking", await supabase.from("bookings").update({ cancelled_at: null }).eq("id", id).eq("source", "manual").select("id"));
+}
+
+export async function savePolicy(f: PolicyForm, on: string): Promise<Result> {
+  const { supabase, ws } = await mine();
+  if (on !== ws) return { error: MOVED };
+  const r = readPolicy(f);
+  if ("error" in r) return r;
+  const { rules, cleanBack, note, airbnb, airbnbLong } = r.policy;
+  return finish("savePolicy", await supabase.from("cancel_policies").upsert({ workspace_id: ws, rules, clean_back: cleanBack, note, airbnb, airbnb_long: airbnbLong }).select("workspace_id"));
 }
 
 export async function ackBooking(id: string): Promise<Result> {

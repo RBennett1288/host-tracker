@@ -20,6 +20,7 @@ export type BookingRow = {
   notes: string;
   acked_at: string | null;
   cancelled_at: string | null;
+  kept?: number | null;
   hidden: boolean;
   cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; confirmed_at?: string | null; report_off?: boolean; clean_availability?: { cleaner_id: string; free: boolean }[]; closeouts?: One<{ cleaner_name: string; damage: boolean; guest_condition: string; guest_ticks: string[]; guest_note: string }> }>;
   guest_reviews?: One<{ guest_condition: string; guest_ticks: string[]; communication: string; body: string; done_at: string | null }>;
@@ -46,6 +47,8 @@ export type Stay = {
   notes: string;
   isNew: boolean; // not yet ticked "Got it"
   cancelled: boolean;
+  cancelledOn: string; // the day, or ""
+  kept: number | null; // what the host keeps from a cancelled stay, once they've said
   hidden: boolean;
   hostCleans: boolean;
   mail: "" | "sent" | "failed" | "soon" | "waiting"; // has the cleaner been emailed about this clean?
@@ -88,6 +91,8 @@ export function rowToStay(r: BookingRow, hostLabel = "You", zone = "Australia/Sy
     notes: r.notes,
     isNew: !r.acked_at,
     cancelled: !!r.cancelled_at,
+    cancelledOn: r.cancelled_at ? dateOf(r.cancelled_at, zone) : "",
+    kept: r.kept == null ? null : Number(r.kept),
     hidden: r.hidden,
     hostCleans: !!clean?.host_cleans,
     hostLabel,
@@ -142,11 +147,13 @@ export function clashes(live: Stay[]): [Stay, Stay][] {
   return found;
 }
 
-// Airbnb sends the money about a day after check-in.
-export const payoutDate = (s: Stay) => addDays(s.checkin, 1);
-export const earns = (s: Stay) => !s.hidden && (!s.cancelled || !!s.paidOn) && !!s.payout;
+// Airbnb sends the money about a day after check-in. A direct guest's cancellation fee is owed straight away.
+export const payoutDate = (s: Stay) => (s.cancelled && s.source === "manual" ? s.cancelledOn : addDays(s.checkin, 1));
+/** What a stay brings in. Once it's cancelled that's whatever the host keeps; until they say, a payout they'd already ticked still counts. */
+export const worth = (s: Stay) => (s.hidden ? 0 : !s.cancelled ? s.payout ?? 0 : s.kept ?? (s.paidOn ? s.payout ?? 0 : 0));
+export const earns = (s: Stay) => worth(s) > 0;
 export const paidInMonth = (stays: Stay[], month: string) =>
-  stays.reduce((sum, s) => sum + (earns(s) && s.paidOn?.startsWith(month) ? s.payout! : 0), 0);
+  stays.reduce((sum, s) => sum + (s.paidOn?.startsWith(month) ? worth(s) : 0), 0);
 
 export type FeedRow = { property_id: string; platform: Platform; checked_at: string | null; ok_at: string | null; error: string; broken: boolean };
 export const FEED_LABEL = Object.fromEntries(PLATFORMS.map((p) => [p.key, p.label])) as Record<Platform, string>;
@@ -212,7 +219,7 @@ export function payouts(stays: Stay[], today: string) {
     const month = [payoutDate(s).slice(0, 7), today.slice(0, 7)].sort()[1];
     months.set(month, [...(months.get(month) ?? []), s]);
   }
-  const sum = (list: Stay[]) => list.reduce((t, s) => t + s.payout!, 0);
+  const sum = (list: Stay[]) => list.reduce((t, s) => t + worth(s), 0);
   return { paid, expected, months: [...months].sort(([a], [b]) => a.localeCompare(b)), paidTotal: sum(paid), expectedTotal: sum(expected) };
 }
 
