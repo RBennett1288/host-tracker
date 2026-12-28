@@ -143,3 +143,13 @@ answers 503, never an empty calendar, because that would open up taken dates.
 ## Privacy policy
 
 `app/privacy/page.tsx`, open to everyone and linked from sign-in and the bottom of Settings. When the app starts keeping something new or uses a new provider, change the words and the date there.
+
+## The app's own subscription (test mode)
+
+`/settings/subscription` lets a host pick a plan, see dates, amounts and receipts, change card and cancel. Payment pages are Stripe's.
+
+- Set `STRIPE_TEST_KEY` in Vercel to a Stripe test secret key, then redeploy. A real-money key is refused (`lib/plan.ts`). It also needs `PUSH_KEY`.
+- Only people in `private.billing_testers` see the page. Prices and trial length in `lib/plan.ts` are placeholders.
+- `private.billing` only links a person to their Stripe customer. The rest is read from Stripe on each visit, so there are no webhooks to set up.
+- A missed payment shows a reminder. Nothing is switched off.
+- Before real payments: decide prices, add Stripe to the privacy policy, publish paid terms, allow a live key, cancel the subscription when an account is closed, and add payments to the host's costs.

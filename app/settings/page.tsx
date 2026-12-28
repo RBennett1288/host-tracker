@@ -8,14 +8,16 @@ import Reset from "./Reset";
 import { switchHost } from "@/app/actions";
 import { COUNTRIES, moneyFormat } from "@/lib/region";
 import { one } from "@/lib/setup";
+import { myBilling } from "@/lib/billing";
 import { loadWorkspace } from "@/lib/workspace";
 
 export const metadata: Metadata = { title: "Settings · Host Tracker" };
 
 export default async function Page() {
   const { supabase, email, userId, all, workspace: w, isOwner, properties, cleaners } = await loadWorkspace();
-  const [{ data: alsoCleans }, { data: invited }, { data: coming }] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites"),
-    supabase.from("bookings").select("property_id").eq("workspace_id", w.id).gte("checkout", todayIn(w.time_zone)).is("cancelled_at", null).eq("hidden", false)]);
+  const [{ data: alsoCleans }, { data: invited }, { data: coming }, billing] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites"),
+    supabase.from("bookings").select("property_id").eq("workspace_id", w.id).gte("checkout", todayIn(w.time_zone)).is("cancelled_at", null).eq("hidden", false),
+    isOwner ? myBilling(supabase) : null]);
   const ready = !!w.setup_done_at;
   const { symbol, wholeDollars } = moneyFormat(w);
   const showing = properties.filter((p) => !p.hidden), hidden = properties.filter((p) => p.hidden);
@@ -41,6 +43,7 @@ export default async function Page() {
             <h2>You and your team</h2>
             <div className="card rows">
               {row("/settings/you", isOwner ? "You, country and tax" : "Host, country and tax", [w.host_name, COUNTRIES.find((c) => c.code === w.country)?.name, w.currency].filter(Boolean).join(", "))}
+              {ready && billing?.open && row("/settings/subscription", "Subscription", "Test mode, only you can see this")}
               {ready && row("/settings/cleaners", "Cleaners", cleaners.length ? cleaners.map((c) => c.name).join(", ") : "None yet")}
               {ready && isOwner && row("/settings/managers", "Managers", w.managers.length ? w.managers.map((m) => m.name).join(", ") : "None yet")}
             </div>

@@ -16,14 +16,15 @@ function pair() {
 }
 /** Browsers need this one to sign up. It isn't a secret. */
 export const pushPublicKey = pushReady ? pair() : "";
-const secret = () => createHash("sha256").update(`host-tracker push queue:${key}`).digest("hex");
+/** The app's own password for the database, made from PUSH_KEY. Never send it to a browser. */
+export const appSecret = () => createHash("sha256").update(`host-tracker push queue:${key}`).digest("hex");
 
 type Row = { id: number; device_id: string; endpoint: string; p256dh: string; auth: string; title: string; body: string; url: string };
 
 /** Sends everything waiting, for everyone. Anything that fails is tried again on a later run. */
 export async function runPush() {
   if (!pushReady) return;
-  const db = guestDb(), { data, error } = await db.rpc("push_take", { secret: secret() });
+  const db = guestDb(), { data, error } = await db.rpc("push_take", { secret: appSecret() });
   if (error) return console.error("push_take failed", error.code, error.message);
   const list = data as Row[];
   if (!list.length) return;
@@ -44,7 +45,7 @@ export async function runPush() {
       console.error("push failed", (e as Error).name);
     }
   }));
-  const saved = await db.rpc("push_done", { secret: secret(), sent, gone });
+  const saved = await db.rpc("push_done", { secret: appSecret(), sent, gone });
   if (saved.error) console.error("push_done failed", saved.error.code, saved.error.message);
 }
 
