@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import AutoSync from "@/app/AutoSync";
 import Shell from "@/app/Shell";
 import { loadBoard } from "@/lib/board";
 import { stamp } from "@/lib/dates";
+import { SHOW_MESSAGES } from "@/lib/features";
 import { loadMessages } from "@/lib/outbox";
 import { liveStays, plural } from "@/lib/stays";
 import Compose from "./Compose";
@@ -14,6 +16,7 @@ import Undo from "./Undo";
 export const metadata: Metadata = { title: "Messages · Host Tracker" };
 
 export default async function Page() {
+  if (!SHOW_MESSAGES) redirect("/");
   const board = await loadBoard();
   const { region, workspace, homes, today, syncDue } = board;
   const { templates, places, log, now, soon } = await loadMessages(board);

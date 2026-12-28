@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { addDays, daysBetween, longDate, longMonth, niceDate, fromMinutes, toMinutes } from "@/lib/dates";
 import { loadBoard } from "@/lib/board";
+import { SHOW_MESSAGES } from "@/lib/features";
 import { loadMessages } from "@/lib/outbox";
 import { claimDays, dueText, schedule } from "@/lib/upkeep";
 import { loadUpkeep } from "@/lib/upkeepData";
@@ -22,7 +23,7 @@ export default async function Home() {
   const board = await loadBoard();
   const { region, workspace, me: name, homes, allHomes, cleaners, today, minutes, syncDue } = board;
   const bills = homes.filter((h) => h.mortgage);
-  const [{ now: toSend }, upkeep, payments] = await Promise.all([loadMessages(board), loadUpkeep(board.supabase, workspace.id, true), bills.length ? loadPayments(board.supabase, workspace.id) : []]);
+  const [{ now: toSend }, upkeep, payments] = await Promise.all([SHOW_MESSAGES ? loadMessages(board) : { now: [] }, loadUpkeep(board.supabase, workspace.id, true), bills.length ? loadPayments(board.supabase, workspace.id) : []]);
   upkeep.tasks = upkeep.tasks.filter((t) => homes.some((h) => h.id === t.property_id));
   upkeep.jobs = upkeep.jobs.filter((j) => homes.some((h) => h.id === j.property_id));
   const { wholeDollars, dollars } = moneyFormat(region);

@@ -55,6 +55,7 @@ off at once, and taking a property off them hands back its coming cleans.
 
 ## Messages to guests
 
+- Messages are hidden for now: set `SHOW_MESSAGES` in `lib/features.ts` to true to bring them back.
 - `/messages` lists what to send today, filled in for each guest. Nothing is ever sent by the app: the host copies a message, sends it in the booking site, and taps "I've sent it".
 - `lib/messages.ts` fills in templates and works out what's due. Blanks show as `[address]` and block copying. If a booking's dates move, a message already sent is due again.
 - "When they book" skips stays that were already in a calendar when it was first linked.

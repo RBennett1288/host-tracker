@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { SHOW_MESSAGES } from "@/lib/features";
 import type { Region } from "@/lib/region";
 import More, { type MorePlace } from "./More";
 import RegionProvider from "./Region";
@@ -24,7 +25,7 @@ export default function Shell({ on, region, hero, title, sub, children }: {
         <div>
           <Link href="/" className="brand">Host Tracker</Link>
           <nav className="menu" aria-label="Main">
-            {MENU.map((m) => (
+            {MENU.filter((m) => SHOW_MESSAGES || m.key !== "messages").map((m) => (
               <Link key={m.key} href={m.href} className={on === m.key ? "on" : ""} aria-current={on === m.key ? "page" : undefined}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{m.icon}</svg>
                 {m.label}

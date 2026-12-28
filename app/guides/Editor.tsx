@@ -7,6 +7,7 @@ import CopyButton from "@/app/guide/CopyButton";
 import GuestInfo from "@/app/messages/GuestInfo";
 import { useSave } from "@/app/useSave";
 import { IDEAS, PARTS, type Part } from "@/lib/guide";
+import { SHOW_MESSAGES } from "@/lib/features";
 import type { Place } from "@/lib/messages";
 import { shrink } from "@/lib/shrink";
 import { addGuidePhoto, copySections, deleteSection, moveSection, newLink, saveContact, saveSection, setLive, setPart, type SectionForm } from "./actions";
@@ -34,7 +35,7 @@ export default function Editor({ ws, place, link, guide, says, phone, sections, 
           </div>
           {guide.live && <details className="add">
             <summary>More about the link</summary>
-            <p className="muted">To drop it into a message, tap &quot;guest guide&quot; when you edit one in <Link href="/messages">Messages</Link>.</p>
+            {SHOW_MESSAGES && <p className="muted">To drop it into a message, tap &quot;guest guide&quot; when you edit one in <Link href="/messages">Messages</Link>.</p>}
             <div className="rv-b">
               <button type="button" className="soft small" disabled={live.busy} onClick={() => toggle(false)}>Turn it off</button>
               <button type="button" className="soft small" disabled={live.busy} onClick={() => ask("Make a new link? The old one stops working, even for guests you've already sent it to.").then((ok) => ok && live.run(() => newLink(place.id, ws)))}>Make a new link</button>
