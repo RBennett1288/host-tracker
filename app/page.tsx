@@ -11,6 +11,7 @@ import { reviewDaysLeft, toReview } from "@/lib/review";
 import { alertsFor, filled, liveStays, nextIn, paidInMonth, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
 import AutoSync from "./AutoSync";
 import { Hero } from "./Coast";
+import home from "./pics/home.webp";
 import ReviewCard from "./ReviewCard";
 import Shell from "./Shell";
 import Site from "./Site";
@@ -66,7 +67,7 @@ export default async function Home() {
   const paid = allHomes.reduce((n, h) => n + paidInMonth(h.stays, month), 0);
 
   return (
-    <Shell on="today" region={region} hero={<Hero tall photo={homes.find((h) => h.photo)?.photo} title={`${greeting(minutes)}${name ? `, ${name}` : ""}`} sub={`${longDate(today)}, ${plural(homes.length, "home")}`} />}>
+    <Shell on="today" region={region} hero={<Hero tall photo={homes.find((h) => h.photo)?.photo || home.src} title={`${greeting(minutes)}${name ? `, ${name}` : ""}`} sub={`${longDate(today)}, ${plural(homes.length, "home")}`} />}>
       <div className={`tiles${homes.length > 1 ? " many" : ""}`}>
         {homes.map((home) => {
           const live = liveStays(home.stays), now = stayingNow(live, today), next = nextIn(live, today);
