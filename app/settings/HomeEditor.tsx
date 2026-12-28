@@ -10,10 +10,10 @@ import { changeSetup } from "./actions";
 const TABS = [["details", "Details"], ["sites", "Booking sites"], ["bins", "Bins"], ["cleaners", "Cleaners"]] as const;
 export type HomeTab = (typeof TABS)[number][0];
 
-type Props = { initial: PropertyDraft; isNew: boolean; only: boolean; cleaners: { id: string; name: string; on: boolean }[]; ws: string; symbol: string; today: string; start: HomeTab };
+type Props = { initial: PropertyDraft; isNew: boolean; cleaners: { id: string; name: string; on: boolean }[]; ws: string; symbol: string; today: string; start: HomeTab };
 
 /** Everything about one home, in four short tabs with one Save for all of them. */
-export default function HomeEditor({ initial, isNew, only, cleaners, ws, symbol, today, start }: Props) {
+export default function HomeEditor({ initial, isNew, cleaners, ws, symbol, today, start }: Props) {
   const [p, setP] = useState(initial);
   const [team, setTeam] = useState(cleaners.filter((c) => c.on).map((c) => c.id));
   const [tab, setTab] = useState<HomeTab>(start);
@@ -36,8 +36,6 @@ export default function HomeEditor({ initial, isNew, only, cleaners, ws, symbol,
     setWrong("");
     run(() => changeSetup({ part: "home", home: p, team, isNew }, ws), () => { if (isNew) router.push("/settings"); else setSaved(true); });
   }
-  const remove = () => confirm(`Remove ${initial.name} and everything saved for it, including its bookings and money? This can't be undone.`)
-    && run(() => changeSetup({ part: "dropHome", id: p.id }, ws), () => router.push("/settings"));
 
   return (
     <form className="set-f" noValidate onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -70,7 +68,6 @@ export default function HomeEditor({ initial, isNew, only, cleaners, ws, symbol,
       {problem}
       <button type="submit" className="go" disabled={busy || uploading}>{busy ? "Saving…" : uploading ? "Adding photo…" : isNew ? "Add this home" : "Save"}</button>
       {saved && <p role="status" className="ok">Saved.</p>}
-      {!isNew && !only && tab === "details" && <p><button type="button" className="su-x" disabled={busy} onClick={remove}>Remove this home</button></p>}
     </form>
   );
 }

@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { isDate, niceDate, todayIn } from "@/lib/dates";
 import { readSettings, type SettingsForm } from "@/lib/region";
 import { cleanTicks, isComms, isCondition, type Comms, type Condition } from "@/lib/review";
@@ -12,7 +11,7 @@ import { mailReady, sendTest } from "@/lib/mailer";
 import { readJob, readStarters, readTask, type Claim, type JobForm, type StarterPick, type TaskForm } from "@/lib/upkeep";
 import { runSync } from "@/lib/sync";
 import { siteUrl, tellCleaners } from "@/lib/tell";
-import { myWorkspaces, WS_COOKIE } from "@/lib/workspace";
+import { myWorkspaces, rememberWorkspace } from "@/lib/workspace";
 import { gmailScript } from "@/lib/gmailScript";
 
 // Everything a host can tap on the dashboard and property pages. Row-level security
@@ -277,8 +276,6 @@ export async function removeManager(id: string): Promise<Result> {
   return finish("removeManager", await supabase.from("managers").delete().eq("id", id).select("id"));
 }
 
-const remember = async (ws: string) => (await cookies()).set(WS_COOKIE, ws, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 34560000 });
-
 export async function joinAsManager(invite: string): Promise<Result> {
   const { supabase } = await mine();
   if (!isId(invite)) return { error: FAILED };
@@ -288,14 +285,14 @@ export async function joinAsManager(invite: string): Promise<Result> {
     return { error: FAILED };
   }
   if (!data) return { error: "This invite has changed. Ask for a new one." };
-  await remember(data as string);
+  await rememberWorkspace(data as string);
   redirect("/");
 }
 
 /** Shows another host's homes. Only ones this person runs are ever offered or loaded. */
 export async function switchHost(form: FormData) {
   const ws = form.get("ws");
-  if (isId(ws)) await remember(ws);
+  if (isId(ws)) await rememberWorkspace(ws);
   redirect("/");
 }
 

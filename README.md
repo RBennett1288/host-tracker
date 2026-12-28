@@ -105,3 +105,7 @@ answers 503, never an empty calendar, because that would open up taken dates.
 - Receipt photos are in the private `receipts` bucket, in a folder per workspace. They go when their cost, or its home, is deleted.
 - Each home has its own mortgage (`property_private`). A payment goes towards one month and remembers what was owed then, so changing the amount can't reopen a paid month.
 - Tax years start on 1 July in Australia, 1 April in New Zealand and India, 6 April in the UK, 1 March in South Africa, and 1 January elsewhere (`periodDates`).
+
+## Starting again
+
+**Settings > Reset the app** (owner only) deletes the host's photos, then their workspace and everything under it, and makes an empty workspace in the same step (`0013_reset.sql`). A single home can't be removed from Settings.

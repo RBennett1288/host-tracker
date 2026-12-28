@@ -375,7 +375,6 @@ export function rowsToDraft(w: WorkspaceRow, props: PropertyRow[], cleaners: Cle
 
 export type Change =
   | { part: "home"; home: PropertyDraft; team: string[]; isNew: boolean } // team = cleaners who clean it
-  | { part: "dropHome"; id: string }
   | { part: "cleaner"; cleaner: CleanerDraft }
   | { part: "dropCleaner"; id: string }
   | { part: "cleaning"; selfClean: boolean; rate: string; deadline: string }
@@ -397,8 +396,6 @@ export function applyChange(d: SetupDraft, c: Change): SetupDraft | null {
         }),
       };
     }
-    case "dropHome":
-      return { ...d, props: d.props.filter((p) => p.id !== c.id) };
     case "cleaner":
       if (!d.cleaners.some((x) => x.id === c.cleaner.id)) return null;
       return { ...d, cleaners: d.cleaners.map((x) => (x.id === c.cleaner.id ? c.cleaner : x)) };

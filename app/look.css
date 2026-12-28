@@ -184,3 +184,4 @@ form>.rv-m{margin-bottom:14px}
 .mo-c{margin:10px 0}.mo-c .chip{background:var(--bg);color:var(--ink);font-weight:500}
 .mo-r{padding:12px 0;border-bottom:1px solid var(--line)}.mo-r:last-child{border:0}.mo-r>div{display:flex;justify-content:space-between;gap:12px}.mo-r strong{overflow-wrap:anywhere}.mo-r b{white-space:nowrap}.mo-r p{margin:2px 0 0}.mo-x{display:flex;gap:16px;font-size:14px}.mo-x a,.mo-x button{min-height:32px;display:inline-flex;align-items:center;font-weight:600}
 .mo-e{padding:14px 0}
+.soft.danger{background:#fdece7;color:#a8341f}.go.danger{background:#a8341f}.talert p{margin:8px 0}

@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <Shell on="settings" region={{ country: w.country, currency: w.currency, zone: w.time_zone }} title={row ? row.name : "Add a home"}>
       <p><Link href="/settings" className="ap-back">Back to settings</Link></p>
-      <HomeEditor key={id} isNew={isNew} only={properties.length === 1} ws={w.id} symbol={moneyFormat(w).symbol} today={todayIn(w.time_zone)}
+      <HomeEditor key={id} isNew={isNew} ws={w.id} symbol={moneyFormat(w).symbol} today={todayIn(w.time_zone)}
         initial={row ? rowToProperty(row) : blankProperty(randomUUID())} start={(TABS.includes(tab ?? "") ? tab : "details") as HomeTab}
         cleaners={cleaners.map((c) => ({ id: c.id, name: c.name, on: isNew || c.cleaner_properties.some((x) => x.property_id === id) }))} />
     </Shell>

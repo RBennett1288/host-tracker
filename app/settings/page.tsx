@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Shell from "@/app/Shell";
 import { signOut } from "@/app/sign-in/actions";
+import Reset from "./Reset";
 import { switchHost } from "@/app/actions";
 import { COUNTRIES, moneyFormat } from "@/lib/region";
 import { one } from "@/lib/setup";
@@ -69,6 +70,7 @@ export default async function Page() {
             </section>
           )}
           <form action={signOut} style={{ marginTop: 20 }}><button type="submit" className="soft">Sign out</button></form>
+          {ready && isOwner && <Reset ws={w.id} />}
         </div>
       </div>
     </Shell>

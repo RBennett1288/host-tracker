@@ -149,4 +149,34 @@ test("money is private to the host and their managers", { skip: !TEST_SECRET && 
     await ok(b.db.rpc("save_setup", { payload: b.payload }));
     assert.equal((await see()).mortgage_amount, null);
   });
+
+  await t.test("only the owner can reset, and it takes everything of theirs and nothing else", async () => {
+    const m = await person();
+    const row = await ok(a.db.from("managers").insert({ workspace_id: a.ws, name: "Kit", email: m.email }).select("id").single());
+    await ok(m.db.rpc("accept_manager", { invite: row.id }));
+    const deep = `${a.ws}/${randomUUID()}/one.jpg`; // cleaners' photos sit one folder further down
+    await ok(admin.storage.from("clean-photos").upload(deep, Buffer.from("x"), { contentType: "image/jpeg" }));
+    for (const who of [m, b, k]) {
+      assert.ok((await who.db.rpc("reset_workspace", { ws: a.ws })).error);
+      assert.deepEqual(await ok(who.db.rpc("reset_photos", { ws: a.ws })), []);
+      await who.db.storage.from("clean-photos").remove([deep]);
+      assert.ok((await who.db.from("workspaces").delete().eq("id", a.ws).select()).error, "no deleting it directly either");
+    }
+    assert.ok((await anon.rpc("reset_workspace", { ws: a.ws })).error);
+    assert.ok((await anon.rpc("reset_photos", { ws: a.ws })).error);
+
+    const files = await ok(a.db.rpc("reset_photos", { ws: a.ws }));
+    assert.deepEqual(files.map((f) => f.path).sort(), [a.path, deep].sort());
+    for (const f of files) await ok(a.db.storage.from(f.bucket).remove([f.path]));
+    assert.deepEqual(await ok(a.db.rpc("reset_photos", { ws: a.ws })), []);
+    const fresh = await ok(a.db.rpc("reset_workspace", { ws: a.ws }));
+    for (const table of ["properties", "property_private", "bookings", "cleans", "cleaners", "managers", "money_items", "mortgage_payments", "message_templates", "upkeep_tasks"]) {
+      assert.equal((await ok(admin.from(table).select("workspace_id").eq("workspace_id", a.ws))).length, 0, table);
+    }
+    for (const table of ["properties", "property_private", "cleaners", "money_items", "mortgage_payments"]) assert.ok((await ok(admin.from(table).select("workspace_id").eq("workspace_id", b.ws))).length, `the other host keeps their ${table}`);
+    const mine = await ok(a.db.from("workspaces").select("id, setup_done_at"));
+    assert.deepEqual(mine, [{ id: fresh, setup_done_at: null }], "back to a blank start");
+    assert.equal((await ok(m.db.from("workspaces").select("id"))).length, 0, "the manager is out");
+    assert.equal((await b.db.storage.from("receipts").createSignedUrl(b.path, 60)).error, null);
+  });
 });

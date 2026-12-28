@@ -5,7 +5,8 @@ import { requireUser } from "./supabase";
 import type { CleanerRow, PropertyRow, WorkspaceRow } from "./setup";
 
 /** Which host's homes are on screen, for someone who looks after more than one. */
-export const WS_COOKIE = "ht_ws";
+const WS_COOKIE = "ht_ws";
+export const rememberWorkspace = async (ws: string) => (await cookies()).set(WS_COOKIE, ws, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 34560000 });
 
 type Found = WorkspaceRow & { owner_id: string; managers: { name: string; user_id: string | null }[] };
 
