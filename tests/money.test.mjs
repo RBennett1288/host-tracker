@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { byCategory, cleansToPay, csv, moneyLines, mortgageMonths, nextMortgage, periodDates, readItem, readPayment, sums, total, within } from "../lib/money.ts";
+import { byCategory, cleansToPay, csv, forOtherMonths, moneyLines, mortgageMonths, nextMortgage, periodDates, readItem, readPayment, sums, total, within } from "../lib/money.ts";
 import { sampleDraft, toPayload } from "../lib/setup.ts";
 
 const T = "2027-01-10";
@@ -23,6 +23,16 @@ test("counts only money that has moved, from every place it's typed in", () => {
   assert.equal(lines.at(-1).what, "Refund", "newest first");
   assert.equal(within(lines, ["2027-01-03", "2027-01-31"]).length, lines.length - 1);
   assert.equal(total([0.1, 0.2]), 0.3);
+});
+
+test("a month's mortgage is what was paid for that month, even when it's paid early", () => {
+  const lines = moneyLines(books({ payments: [pay("2026-12-01", 2400, 2400, "2026-12-03"), pay("2027-01-01", 1000, 2400, "2026-12-21")] }), [], T);
+  const dec = ["2026-12-01", "2026-12-31"], jan = ["2027-01-01", "2027-01-31"];
+  assert.equal(sums(within(lines, dec, true)).mortgage, 2400);
+  assert.equal(sums(within(lines, jan, true)).mortgage, 1000);
+  assert.deepEqual(forOtherMonths(lines, dec), [["2027-01-01", 1000]]);
+  assert.deepEqual(forOtherMonths(lines, jan), []);
+  assert.equal(sums(within(lines, ["2026-01-01", "2026-12-31"])).mortgage, 3400, "a year goes by the day it was paid");
 });
 
 test("months and tax years start and end on the right day", () => {

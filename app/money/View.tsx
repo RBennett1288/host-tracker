@@ -6,7 +6,7 @@ import Payouts from "@/app/Payouts";
 import { useMoney, useRegion } from "@/app/Region";
 import { useSave } from "@/app/useSave";
 import { longMonth, niceDate } from "@/lib/dates";
-import { byCategory, cleansToPay, csv, moneyLines, periodDates, PERIODS, sums, total, within, type Books, type Line, type Period, type Rate } from "@/lib/money";
+import { byCategory, cleansToPay, csv, forOtherMonths, moneyLines, periodDates, PERIODS, sums, total, within, type Books, type Line, type Period, type Rate } from "@/lib/money";
 import type { Stay } from "@/lib/stays";
 import { deleteItem } from "./actions";
 import ItemForm, { type Place, type Tax } from "./ItemForm";
@@ -22,7 +22,8 @@ export default function View({ books, stays, homes, today, tax, ws, pay, cleaner
   const [open, setOpen] = useState(adding);
   const [saved, setSaved] = useState(false);
   const many = homes.length > 1, names = Object.fromEntries(homes.map((h) => [h.id, h.name]));
-  const dates = periodDates(period, today, country), all = moneyLines(books, stays, today), lines = within(all, dates), s = sums(lines);
+  const dates = periodDates(period, today, country), all = moneyLines(books, stays, today), oneMonth = period === "month" || period === "last";
+  const lines = within(all, dates, oneMonth), s = sums(lines), elsewhere = oneMonth ? forOtherMonths(all, dates) : [];
   const label: Record<Period, string> = { month: longMonth(today), last: longMonth(periodDates("last", today, country)[0]), year: "This tax year", prev: "Last tax year", all: "All time" };
   const costs = lines.filter((l) => l.type === "cost"), other = lines.filter((l) => l.type === "income");
   const row = (l: Line) => <Entry key={l.key} line={l} place={many ? (l.home ? names[l.home] : "All homes") : ""} homes={homes} today={today} tax={tax} ws={ws} />;
@@ -44,6 +45,7 @@ export default function View({ books, stays, homes, today, tax, ws, pay, cleaner
           <div><span>Costs</span><b>{dollars(s.costs && -s.costs)}</b></div>
           {(bills.length > 0 || s.mortgage > 0) && <div><span>Mortgage or rent</span><b>{dollars(s.mortgage && -s.mortgage)}</b></div>}
           <div className={`mo-l${s.left < 0 ? " neg" : ""}`}><span>Left over</span><b>{dollars(s.left)}</b></div>
+          {elsewhere.map(([m, n]) => <p key={m} className="muted">You also paid {dollars(n)} towards {longMonth(m)}&apos;s mortgage or rent. It counts in {longMonth(m)}.</p>)}
           {s.tax > 0 && <p className="muted">Costs include {dollars(s.tax)} {tax.name || "tax"}.</p>}
         </div>
       </section>

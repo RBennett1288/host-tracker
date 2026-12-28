@@ -103,7 +103,7 @@ answers 503, never an empty calendar, because that would open up taken dates.
 
 - `lib/money.ts` puts together every amount that has moved: guest payouts, `money_items` (typed-in costs and other income), laundry, finished extra jobs, claims paid back and `mortgage_payments`. Laundry and extra jobs are counted from where they were typed in, so they aren't entered twice.
 - Receipt photos are in the private `receipts` bucket, in a folder per workspace. They go when their cost, or its home, is deleted.
-- Each home has its own mortgage (`property_private`). A payment goes towards one month and remembers what was owed then, so changing the amount can't reopen a paid month.
+- Each home has its own mortgage (`property_private`). A payment goes towards one month and remembers what was owed then, so changing the amount can't reopen a paid month. In a single month's totals it counts in the month it's for; over a tax year, on the day it was paid.
 - Tax years start on 1 July in Australia, 1 April in New Zealand and India, 6 April in the UK, 1 March in South Africa, and 1 January elsewhere (`periodDates`).
 
 ## Starting again

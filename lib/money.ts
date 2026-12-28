@@ -23,6 +23,7 @@ export const total = (list: number[]) => list.reduce((n, x) => n + Math.round(x 
 export type Line = {
   key: string; home: string | null; date: string; type: "payout" | "income" | "cost" | "mortgage";
   what: string; category: string; amount: number; tax: number | null; receipt: string | null;
+  month?: string; // the month a mortgage payment is for
   item?: Item; href?: string; // where it was typed in, when that wasn't here
 };
 
@@ -32,7 +33,7 @@ export function moneyLines({ items, payments, jobs, laundry }: Books, stays: Sta
   const list: Line[] = [
     ...stays.filter((s) => earns(s) && s.paidOn).map((s): Line => ({ ...plain, key: "s" + s.id, home: s.propertyId, date: s.paidOn!, type: "payout", what: s.name, category: "Guest payout", amount: s.payout! })),
     ...items.map((x): Line => ({ key: "i" + x.id, home: x.property_id, date: x.on_date, type: x.kind, what: x.what, category: x.category, amount: x.amount, tax: x.tax, receipt: x.receipt_path, item: x })),
-    ...payments.map((x): Line => ({ ...plain, key: "p" + x.id, home: x.property_id, date: x.paid_on, type: "mortgage", what: "Mortgage or rent", category: "Mortgage or rent", amount: x.amount })),
+    ...payments.map((x): Line => ({ ...plain, key: "p" + x.id, home: x.property_id, date: x.paid_on, type: "mortgage", what: "Mortgage or rent", category: "Mortgage or rent", amount: x.amount, month: x.month })),
     ...laundry.filter((x) => x.cost && x.sent_on <= today).map((x): Line => ({ ...plain, key: "l" + x.id, home: x.property_id, date: x.sent_on, type: "cost", what: `Laundry, ${x.label}'s clean`, category: "Linen and supplies", amount: x.cost!, href: `/p/${x.property_id}?tab=clean` })),
     ...jobs.filter((x) => x.done_on && x.cost).map((x): Line => ({ ...plain, key: "j" + x.id, home: x.property_id, date: x.done_on!, type: "cost", what: x.title, category: "Repairs", amount: x.cost!, href: "/maintenance" })),
     ...jobs.filter((x) => x.claim === "paid" && x.claim_got && x.claim_on).map((x): Line => ({ ...plain, key: "c" + x.id, home: x.property_id, date: x.claim_on!, type: "income", what: `Guest paid back: ${x.title}`, category: "Paid back", amount: x.claim_got!, href: "/maintenance" })),
@@ -71,7 +72,17 @@ export function periodDates(p: Period, today: string, country: string): [string,
   const first = p === "year" ? from : `${+from.slice(0, 4) - 1}-${starts}`;
   return [first, addDays(`${+first.slice(0, 4) + 1}-${starts}`, -1)];
 }
-export const within = (lines: Line[], [from, to]: [string, string]) => lines.filter((l) => l.date >= from && l.date <= to);
+/** Looking at one month, a mortgage payment counts in the month it's for, so paying early doesn't look like paying twice.
+ *  Over a year it goes by the day it was paid, like everything else. */
+export function within(lines: Line[], [from, to]: [string, string], oneMonth = false): Line[] {
+  return lines.filter((l) => { const on = (oneMonth && l.month) || l.date; return on >= from && on <= to; });
+}
+/** Mortgage money sent in this month for a different one: [month, amount], earliest first. */
+export function forOtherMonths(lines: Line[], [from, to]: [string, string]): [string, number][] {
+  const groups = new Map<string, number[]>();
+  for (const l of within(lines, [from, to])) if (l.month && (l.month < from || l.month > to)) groups.set(l.month, [...(groups.get(l.month) ?? []), l.amount]);
+  return [...groups].map(([k, v]): [string, number] => [k, total(v)]).sort((a, b) => a[0].localeCompare(b[0]));
+}
 
 /** A spreadsheet for the accountant. */
 export function csv(lines: Line[], homes: Record<string, string>, taxName: string): string {
