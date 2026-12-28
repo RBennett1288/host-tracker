@@ -1,6 +1,5 @@
 import BinIcon from "@/app/BinIcon";
-import { Hero } from "@/app/Coast";
-import home from "@/app/pics/home.webp";
+import { Hero } from "@/app/Hero";
 import { BINS } from "@/lib/bins";
 import { addDays, formatTime, longDate, todayIn } from "@/lib/dates";
 import { askLines, binNight, blocks, emergency, fullNumber, withLinks, type Guide } from "@/lib/guide";
@@ -28,7 +27,7 @@ export default function GuideView({ g, pic }: { g: Guide; pic: (section?: string
   const when = bin && (bin.night === today ? "tonight" : bin.night === addDays(today, 1) ? "tomorrow night" : `on ${longDate(bin.night)}, in the evening`);
   return (
     <>
-      <Hero tall photo={g.photo ? pic() : home.src} title={g.name} sub={["Guest guide", g.town].filter(Boolean).join(", ")} />
+      <Hero tall photo={g.photo ? pic() : ""} title={g.name} sub={["Guest guide", g.town].filter(Boolean).join(", ")} />
       <main className="wrap guide">
         {g.welcome && <p className="gd-w">{g.welcome}</p>}
         {g.arrive && (

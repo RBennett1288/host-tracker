@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Hero } from "@/app/Coast";
+import { Hero } from "@/app/Hero";
 import JobLists from "@/app/jobs/JobLists";
 import type { CleanerHome } from "@/app/jobs/types";
 import { longDate, minutesIn, todayIn } from "@/lib/dates";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Hero } from "@/app/Coast";
+import { Hero } from "@/app/Hero";
 import { payHosts } from "@/lib/pay";
 import { requireUser } from "@/lib/supabase";
 import Pay from "./Pay";

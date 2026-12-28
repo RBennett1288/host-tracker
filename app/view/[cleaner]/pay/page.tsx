@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Hero } from "@/app/Coast";
+import { Hero } from "@/app/Hero";
 import Pay from "@/app/jobs/pay/Pay";
 import { payHosts } from "@/lib/pay";
 import { viewAs } from "@/lib/viewAs";

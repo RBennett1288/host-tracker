@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AutoSync from "@/app/AutoSync";
-import { Hero } from "@/app/Coast";
-import standIn from "@/app/pics/home.webp";
+import { Hero } from "@/app/Hero";
 import Nav from "@/app/Nav";
 import Shell from "@/app/Shell";
 import { nextBinNight } from "@/lib/bins";
@@ -35,7 +34,7 @@ export default async function Page({ params, searchParams }: {
   const money = (n: number | null) => (n == null ? null : Number(n));
   return (
     <Shell region={board.region} hero={
-      <Hero photo={home.photo || standIn.src} title={home.name} sub={[home.town, home.facts].filter(Boolean).join(" · ")}>
+      <Hero photo={home.photo} title={home.name} sub={[home.town, home.facts].filter(Boolean).join(" · ")}>
         {listing && <a className="hero-link" href={listing.url} target="_blank" rel="noopener noreferrer">View on {listing.label === "Booking" ? "your site" : listing.label}</a>}
       </Hero>
     }>

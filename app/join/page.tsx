@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Hero } from "../Coast";
+import { Hero } from "../Hero";
 import { requireUser } from "@/lib/supabase";
 import { signOut } from "../sign-in/actions";
 import Join from "./Join";

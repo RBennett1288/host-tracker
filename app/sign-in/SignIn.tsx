@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Coast from "../Coast";
+import deck from "../pics/home.webp";
 import { checkCode, sendCode, type Door } from "./actions";
 
 const LENGTH = 6;
@@ -40,7 +40,7 @@ export default function SignIn({ door }: { door: Door }) {
     });
 
   return (
-    <main className="signin"><Coast /><div className="lg-phone">
+    <main className="signin"><img src={deck.src} alt="" /><div className="lg-phone">
       <div className="lg-brand">
         <span className="lg-logo">H</span>
         <div>

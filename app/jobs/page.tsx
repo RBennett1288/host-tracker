@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Hero } from "../Coast";
+import { Hero } from "../Hero";
 import { longDate, minutesIn, todayIn } from "@/lib/dates";
 import { greeting } from "@/lib/region";
 import { pushPublicKey, pushReady } from "@/lib/push";
