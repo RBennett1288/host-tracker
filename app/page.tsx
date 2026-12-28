@@ -59,6 +59,9 @@ export default async function Home() {
   items.sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
   const when = (i: Item) => (i.date === today ? (i.at < 0 ? "Today" : fromMinutes(i.at)) : niceDate(i.date).split(" ").slice(0, daysBetween(today, i.date) < DAYS ? 1 : 3).join(" "));
   const reviews = homes.flatMap((home) => toReview(home.stays, today).map((stay) => ({ stay, home: home.name })));
+  // Offered while someone's new here, until they've used it.
+  const fresh = !!workspace.setup_done_at && Date.now() - Date.parse(workspace.setup_done_at) < 30 * 864e5
+    && !(await board.supabase.from("bookings").select("id").eq("workspace_id", workspace.id).not("imported_at", "is", null).limit(1)).data?.length;
   const paid = allHomes.reduce((n, h) => n + paidInMonth(h.stays, month), 0);
 
   return (
@@ -97,6 +100,12 @@ export default async function Home() {
             <Link href="/messages" className="card msg-n">
               <span><b>{plural(toSend.length, "message")} to send</b><small>{toSend.slice(0, 2).map((m) => `${m.template.title} for ${m.stay.name}`).join(", ")}{toSend.length > 2 && `, and ${toSend.length - 2} more`}</small></span>
               <span className="pill">Open</span>
+            </Link>
+          )}
+          {fresh && (
+            <Link href="/bookings/import" className="card msg-n">
+              <span><b>Add your past bookings</b><small>Bring in this year&apos;s income so far from your booking sites</small></span>
+              <span className="pill">Start</span>
             </Link>
           )}
           <Link href="/money?add=1" className="card msg-n">

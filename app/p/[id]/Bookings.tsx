@@ -77,6 +77,7 @@ export default function Bookings({ home, today, minutes, cleaners, opened }: Pic
         <details className="pastbox" style={{ marginTop: 0 }}>
           <summary>Past stays ({past.length})</summary>
           <div id="past">
+            <p><a href="/bookings/import" className="ap-link">Add past bookings from a file</a></p>
             {past.map((s) => <StayCard key={s.id} stay={s} home={home} cleaners={cleaners} today={today} past />)}
             {!past.length && <div className="card"><p className="muted" style={{ margin: 0 }}>No past stays yet.</p></div>}
           </div>

@@ -61,6 +61,7 @@ export default async function Page() {
               <div className="card rows">
                 {row("/calendars", "Calendar links", "Block dates on your other booking sites")}
                 {row("/notifications", "Phone notifications", "New bookings, cancellations and cleaner updates")}
+                {row("/bookings/import", "Past bookings", "Bring in earlier stays and income from a file")}
                 {row("/gmail", "Guest names from Gmail", "Fills in Airbnb names and payouts")}
               </div>
             </section>

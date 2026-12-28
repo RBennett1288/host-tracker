@@ -222,3 +222,8 @@ form>.rv-m{margin-bottom:14px}
 .rows .row.re-s{display:block}.re-s>div{display:flex;justify-content:space-between;align-items:center;gap:12px}.re-s>i{display:block;margin:8px 0 6px}.re-s>i i{display:block;height:10px;min-width:2px;background:var(--accent);border-radius:0 4px 4px 0}.re-s small{color:var(--muted);font-size:14px}.re-n{margin-top:22px}
 /* Notifications */
 .nt-l{margin:0 0 10px;padding-left:22px}.nt-l li{margin:0 0 8px}.jobs>.card{margin-bottom:26px}
+/* Past bookings */
+.im h3{margin:22px 0 10px}.im-h{margin:0 0 10px}.im-c{display:grid;gap:0 16px;margin-top:10px}@media(min-width:620px){.im-c{grid-template-columns:1fr 1fr}}
+.im-l{max-height:520px;overflow-y:auto}.rows label.row{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;cursor:pointer;font-weight:400;margin:0}
+.im input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent);flex:none}.im-k{display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;font-weight:600}.im-k small{display:block;font-weight:400;color:var(--muted)}
+.im .go{margin:18px 0 8px}.im .card>.go,.im .card>.soft{margin:0 0 8px}.im-b{flex-wrap:wrap}.im-u{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

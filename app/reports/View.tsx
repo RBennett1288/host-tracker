@@ -55,7 +55,7 @@ export default function View({ homes: all, today, hidden }: { homes: ReportHome[
           </section>}
         </div>
       </div>
-      <p className="muted re-n">Money here is counted by the nights guests stay. The <Link className="ap-link" href="/money">Money page</Link> goes by the day you were paid, so the two won&apos;t match exactly.{hidden && " Hidden homes are left out."}</p>
+      <p className="muted re-n">Money here is counted by the nights guests stay. The <Link className="ap-link" href="/money">Money page</Link> goes by the day you were paid, so the two won&apos;t match exactly.{hidden && " Hidden homes are left out."} Missing earlier stays? <Link className="ap-link" href="/bookings/import">Add past bookings</Link></p>
     </>
   );
 }

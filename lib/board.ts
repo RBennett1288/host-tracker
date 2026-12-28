@@ -21,9 +21,23 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
   const today = todayIn(workspace.time_zone);
 
   const only = <T extends { eq(column: string, value: string): T }>(q: T) => (propertyId ? q.eq("property_id", propertyId) : q);
-  let bookings = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free), closeouts(cleaner_name, damage, guest_condition, guest_ticks, guest_note)), guest_reviews(*)").eq("workspace_id", workspace.id));
-  // The dashboard only needs current stays and what was paid this month.
-  if (!everything) bookings = bookings.or(`checkout.gte.${addDays(today, -Math.max(15, dayOfMonth(today)))},paid_on.gte.${today.slice(0, 7)}-01`);
+  const page = (from: number) => {
+    let q = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free), closeouts(cleaner_name, damage, guest_condition, guest_ticks, guest_note)), guest_reviews(*)").eq("workspace_id", workspace.id));
+    // The dashboard only needs current stays and what was paid this month.
+    if (!everything) q = q.or(`checkout.gte.${addDays(today, -Math.max(15, dayOfMonth(today)))},paid_on.gte.${today.slice(0, 7)}-01`);
+    return q.order("checkin", { ascending: false }).order("id").range(from, from + 999);
+  };
+  // The database hands over 1,000 at a time, and money missing some would be wrong.
+  const bookings = async () => {
+    const first = await page(0), all = [...(first.data ?? [])];
+    for (let got = all.length; everything && got === 1000;) {
+      const more = await page(all.length);
+      if (more.error) return more;
+      all.push(...more.data);
+      got = more.data.length;
+    }
+    return first.error ? first : { data: all, error: null };
+  };
   let laundry = only(supabase.from("laundry").select("*").eq("workspace_id", workspace.id));
   if (!propertyId) laundry = laundry.or(`status.neq.back,sent_on.gte.${today.slice(0, 7)}-01`);
 
@@ -31,7 +45,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
   if (!propertyId) reports = reports.is("acked_at", null);
 
   const [b, f, l, s, r, t] = await Promise.all([
-    bookings.order("checkin", { ascending: false }).limit(1000),
+    bookings(),
     only(supabase.from("feeds").select("*").eq("workspace_id", workspace.id)),
     laundry.order("sent_on", { ascending: false }).limit(300),
     only(supabase.from("stock_items").select("*").eq("workspace_id", workspace.id)).order("created_at"),
