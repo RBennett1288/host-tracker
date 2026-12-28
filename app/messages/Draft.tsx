@@ -16,10 +16,10 @@ export default function Draft({ body, stay, place, host, children }: { body: str
       {missing.length > 0 && (
         <p className="heads" role="status">
           Still to fill in: {missing.map((m) => m.key).join(", ")}.{" "}
-          {missing.some((m) => m.info) && <a href={`#guests-${place.id}`}>Save it once for {place.name}</a>}
-          {missing.some((m) => m.info) && missing.some((m) => !m.info) && " · "}
-          {missing.some((m) => !m.info) && <a href="/settings/you">Add your name</a>}
-          {", or type over the part in [brackets]."}
+          {missing.some((m) => m.info) && <><a href={`#guests-${place.id}`}>Save it once for {place.name}</a>{" "}</>}
+          {missing.some((m) => m.guide) && <><a href={`/guides?home=${place.id}`}>Turn on the guest guide</a>{" "}</>}
+          {missing.some((m) => !m.info && !m.guide) && <><a href="/settings/you">Add your name</a>{" "}</>}
+          Or type over the part in [brackets].
         </p>
       )}
       <div className="rv-b">

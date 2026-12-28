@@ -1,6 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { addDays, dayOfMonth, formatTime, minutesIn, todayIn } from "./dates";
+import { addDays, dateOf, dayOfMonth, formatTime, minutesIn, todayIn } from "./dates";
 import { mailReady } from "./mailer";
 import { one, PLATFORMS } from "./setup";
 import { rowToStay, type BookingRow, type FeedRow, type Report, type Stay } from "./stays";
@@ -60,6 +60,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
       id: p.id,
       name: p.name,
       hidden: p.hidden,
+      since: dateOf(p.created_at, workspace.time_zone),
       town: p.town,
       facts: [p.bedrooms && `${p.bedrooms} bedroom${p.bedrooms === 1 ? "" : "s"}`, p.sleeps && `sleeps ${p.sleeps}`].filter(Boolean).join(" · "),
       photo: p.photo_path ? `/photo?p=${encodeURIComponent(p.photo_path)}` : "",

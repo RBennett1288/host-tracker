@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cleanTicks, isCondition, type Condition } from "@/lib/review";
+import { pushSoon } from "@/lib/push";
 import { requireUser } from "@/lib/supabase";
 import type { Result } from "../actions";
 
@@ -19,6 +20,7 @@ async function call(fn: string, args: Record<string, unknown>, gone: string): Pr
     console.error(fn, "failed", error.code, error.message);
     return { error: "That didn't save. Check your connection and try again." };
   }
+  if (fn === "close_job" || fn === "set_availability") pushSoon(); // lets the host know
   revalidatePath("/", "layout");
   return data ? {} : { error: gone };
 }

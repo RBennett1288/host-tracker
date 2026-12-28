@@ -275,10 +275,12 @@ export type WorkspaceRow = {
   time_zone: string;
   tax_name: string;
   tax_rate: number | null;
+  guest_phone: string;
 };
 export type PropertyRow = {
   id: string;
   hidden: boolean;
+  created_at: string;
   name: string;
   town: string;
   bedrooms: number | null;

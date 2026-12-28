@@ -1,4 +1,6 @@
 /* The "Photo first" look: teal and coral over the demo's layout. */
+/* The booking sites' own colours. Stayz shares its look with Vrbo, its parent brand. */
+:root{--airbnb:#ff385c;--booking:#003b95;--stayz:#0e214b}
 body{font-size:16px;line-height:1.45;min-height:100vh}
 h1{font-size:32px;line-height:1.1;letter-spacing:-.01em;text-wrap:balance}
 h2,.pf-sec h3,.su-card h3{font-size:20px;line-height:1.25;font-weight:700}
@@ -98,7 +100,7 @@ form.home-out button[type=submit]{background:none;color:var(--muted)}
 .pf-row{height:52px}.pf-row.hd{height:46px}.pf-name{width:104px;font-size:14px}.pf-d{width:44px;font-size:12px}.pf-d b{font-size:15px}
 .pf-d.today b{width:24px;height:24px;line-height:24px}
 .pf-bar{top:9px;height:34px;line-height:34px;font-size:13px;border-radius:9px;color:var(--ink);background:#b9dcd9}
-.pf-bar.airbnb,.key .airbnb{background:#ffc9bd}.pf-bar.booking,.key .booking{background:#bcd3ee}.pf-bar.stayz,.key .stayz{background:#f6dc9c}.key .manual{background:#b9dcd9}
+.pf-bar.airbnb,.pf-bar.booking,.pf-bar.stayz{color:#fff;font-weight:700}.pf-bar.airbnb,.key .airbnb{background:var(--airbnb)}.pf-bar.booking,.key .booking{background:var(--booking)}.pf-bar.stayz,.key .stayz{background:var(--stayz)}.key .manual{background:#b9dcd9}
 .key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:14px;color:var(--muted);margin:10px 0 0}.key i{width:14px;height:14px;border-radius:4px;margin-left:8px}.key i:first-child{margin-left:0}
 a.ap-row{color:inherit;text-decoration:none}.rows .row{padding-block:12px}
 .tl-bar{border-radius:9px;color:#fff}
@@ -187,5 +189,36 @@ form>.rv-m{margin-bottom:14px}
 .soft.danger{background:#fdece7;color:#a8341f}.go.danger{background:#a8341f}.talert p{margin:8px 0}
 .card.hide-n{margin:0 0 20px}.set-h{margin:18px 0 8px}.hide-b{margin-top:14px}.hide-f{margin-top:14px}.hide-f h3{margin-top:0}
 /* Which site a booking came from */
-.site{display:inline-block;flex:none;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;line-height:18px;white-space:nowrap;color:var(--ink);background:#b9dcd9;vertical-align:middle}.site.airbnb,.tl-bar.airbnb{background:#ffc9bd}.site.booking,.tl-bar.booking{background:#bcd3ee}.site.stayz,.tl-bar.stayz{background:#f6dc9c}.tl-bar.manual{background:#b9dcd9}.tl-bar{color:var(--ink)}
+.site{display:inline-block;flex:none;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:700;line-height:18px;white-space:nowrap;color:var(--ink);background:#b9dcd9;vertical-align:middle}.site.airbnb,.site.booking,.site.stayz,.tl-bar.airbnb,.tl-bar.booking,.tl-bar.stayz{color:#fff}.site.airbnb,.tl-bar.airbnb{background:var(--airbnb)}.site.booking,.tl-bar.booking{background:var(--booking)}.site.stayz,.tl-bar.stayz{background:var(--stayz)}.tl-bar.manual{background:#b9dcd9}.tl-bar{color:var(--ink)}
 .key{gap:4px 14px}.key span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.key i{margin-left:0}
+
+/* Guest guide: what guests see */
+.guide{max-width:680px;padding-top:22px}.gd-w{font-size:18px;margin:0 0 18px;white-space:pre-line}
+.gd{padding:0;margin:0 0 12px}.gd summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:0 18px}.gd summary::-webkit-details-marker{display:none}
+.gd summary h2{margin:0;font-size:19px;overflow-wrap:anywhere}.gd summary::after{content:"";flex:none;width:10px;height:10px;border:solid var(--accent);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}.gd[open] summary::after{transform:translateY(3px) rotate(225deg)}
+.gd>div{padding:0 18px 18px;overflow-wrap:anywhere}.gd p{margin:0 0 10px}.gd>div>:last-child{margin-bottom:0}.gd ul,.gd ol{margin:0 0 10px;padding-left:22px}.gd li{margin:0 0 8px;padding-left:4px}.gd li::marker{color:var(--accent);font-weight:700}
+.gd img{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:14px;margin:0 0 14px}
+.gd-t{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.gd-t div{background:var(--sky);border-radius:14px;padding:12px 14px}.gd-t span,.gd-k span{display:block;color:var(--muted);font-size:14px}.gd-t b{font-size:22px}
+.gd-a a{display:inline-block;padding:8px 0}.gd-k{display:grid;grid-template-columns:86px 1fr auto;align-items:center;gap:10px;min-height:48px}.gd-k+.gd-k{border-top:1px solid var(--line)}.gd-k b{font-size:18px;overflow-wrap:anywhere}
+.gd-b{display:flex;align-items:center;gap:16px}.gd-b span{display:flex;gap:8px}.gd-b p{margin:0}
+.gd-h{display:grid;gap:8px;margin:0 0 14px}.gd-h a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:8px 16px;border-radius:14px;background:var(--sky);color:#0b5560;font-weight:600;text-decoration:none}.gd-h a::after{content:"›";font-size:22px}
+.gd-f{text-align:center;color:var(--muted);margin:26px 0 0}.gd-p{margin:0;padding:12px 16px;text-align:center;background:var(--deep);color:#fff}.gd-p a{color:#fff;font-weight:700;margin-right:10px}
+/* Guest guide: the host's side */
+.ge .rv-b .btnlink{min-height:48px}.ge h2+.lead{margin-top:-6px}.ge-p{display:block}.ge-p label{display:flex;gap:14px;align-items:center;cursor:pointer}.ge-p label>span{flex:1;min-width:0}.rows .row.ge-p span{white-space:normal}.ge-p small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.ge-p input{appearance:none;flex:none;width:46px;height:28px;margin:0;padding:0;border:0;border-radius:99px;background:#a9bcc0;position:relative;transition:background .15s}.ge-p input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.ge-p input:checked{background:var(--good)}.ge-p input:checked::after{transform:translateX(18px)}
+.ge-s{margin-bottom:12px}.ge-s>div:first-child{display:flex;justify-content:space-between;gap:12px}.ge-s h3{margin:0;overflow-wrap:anywhere}.ge-s img{width:64px;height:48px;object-fit:cover;border-radius:8px}.ge-s p{white-space:pre-line;margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.ge-x{margin-left:auto}
+.ge-i{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:14px}.ge-f{position:relative;display:inline-flex;align-items:center;width:auto;min-height:44px;margin:0;padding:0 18px;cursor:pointer}.ge-f input{position:absolute;opacity:0;width:1px;height:1px}.ge-f:focus-within{outline:2px solid var(--accent)}
+.ticks+.card.fold,.ge .ticks~.card,.ge section+.card.fold{margin-top:22px}
+/* Reports */
+.re-f{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.re-f select{width:auto;max-width:100%;min-height:44px;margin:0;font-weight:600;background-color:#fff}
+.re-t{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px}.re-t div{background:#fff;border-radius:18px;box-shadow:var(--shadow);padding:14px 16px}.re-t dt,.re-t small{display:block;color:var(--muted);font-size:14px}.re-t dd{margin:2px 0;font-size:26px;font-weight:700;line-height:1.15}
+@media(min-width:860px){.re-t{grid-template-columns:repeat(4,1fr);gap:16px}.re-t dd{font-size:30px}}
+.re-w{grid-template-columns:1fr 1fr;margin:0 0 12px}.re-r{margin:0 0 12px;min-height:46px}.re-r b{display:block}
+.re-c{display:grid;grid-template-columns:auto 1fr;gap:8px}.re-y{display:flex;flex-direction:column;justify-content:space-between;height:180px;margin:-8px 0;font-size:12px;color:var(--muted);text-align:right}
+.re-b{display:grid;grid-template-columns:repeat(12,1fr);height:188px;background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 82px/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 164px/100% 1px no-repeat}
+.re-b button{display:flex;flex-direction:column;min-width:0;min-height:0;height:188px;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink)}.re-b button.on{background:#0d64700f}
+.re-b button>span{height:164px;display:flex;align-items:flex-end;justify-content:center;width:100%}.re-b i{display:block;width:min(24px,64%);background:var(--accent);border-radius:4px 4px 0 0}.re-b button.on i{background:var(--deep)}.re-b small{font-size:11px;line-height:24px;width:100%;text-align:center;font-weight:500;color:var(--muted)}.re-b small.cur{font-weight:700;color:var(--ink)}
+.re-g{width:100%;border-collapse:collapse;font-size:14px}.re-g th,.re-g td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.re-g th:first-child{text-align:left}
+.rows .row.re-s{display:block}.re-s>div{display:flex;justify-content:space-between;align-items:center;gap:12px}.re-s>i{display:block;margin:8px 0 6px}.re-s>i i{display:block;height:10px;min-width:2px;background:var(--accent);border-radius:0 4px 4px 0}.re-s small{color:var(--muted);font-size:14px}.re-n{margin-top:22px}
+/* Notifications */
+.nt-l{margin:0 0 10px;padding-left:22px}.nt-l li{margin:0 0 8px}.jobs>.card{margin-bottom:26px}

@@ -5,7 +5,7 @@ import { loadBoard } from "@/lib/board";
 import { stamp } from "@/lib/dates";
 import { PLATFORMS } from "@/lib/setup";
 import { liveStays } from "@/lib/stays";
-import { siteUrl } from "@/lib/tell";
+import { mainUrl } from "@/lib/tell";
 import Out from "./Out";
 
 export const metadata: Metadata = { title: "Calendar links · Host Tracker" };
@@ -15,9 +15,7 @@ export default async function Page() {
   const { supabase, workspace: w, homes, today, region } = await loadBoard();
   const { data, error } = await supabase.from("calendar_links").select("property_id, platform, key, read_at").eq("workspace_id", w.id);
   if (error) throw new Error("Could not load calendar links: " + error.message);
-  // The main address, so a link copied from a preview copy of the app still works.
-  const main = process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL;
-  const base = main ? `https://${main}` : await siteUrl();
+  const base = await mainUrl();
   return (
     <Shell on="calendars" region={region} title="Calendar links" sub="Stop two sites booking the same dates">
       <p><Link href="/bookings" className="ap-back">Back to bookings</Link></p>

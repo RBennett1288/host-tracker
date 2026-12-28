@@ -60,6 +60,7 @@ export default async function Page() {
               <h2>Connections</h2>
               <div className="card rows">
                 {row("/calendars", "Calendar links", "Block dates on your other booking sites")}
+                {row("/notifications", "Phone notifications", "New bookings, cancellations and cleaner updates")}
                 {row("/gmail", "Guest names from Gmail", "Fills in Airbnb names and payouts")}
               </div>
             </section>

@@ -24,10 +24,11 @@ export async function storeSetup(supabase: SupabaseClient, ws: string, draft: Se
     return { error: "We couldn't save that. Nothing was changed. Please try again." };
   }
 
+  // Guest guide photos are in their own folder, which this leaves alone.
   // Tidy up photos that were replaced or belonged to a removed property.
   const keep = new Set(payload.properties.map((p) => p.photo_path));
   const { data: files } = await supabase.storage.from(PHOTOS).list(ws, { limit: 1000 });
-  const old = (files ?? []).map((f) => `${ws}/${f.name}`).filter((p) => !keep.has(p));
+  const old = (files ?? []).filter((f) => f.id).map((f) => `${ws}/${f.name}`).filter((p) => !keep.has(p));
   if (old.length) await supabase.storage.from(PHOTOS).remove(old);
 
   await tellCleaners(supabase, ws);

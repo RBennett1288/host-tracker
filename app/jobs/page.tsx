@@ -3,9 +3,11 @@ import Link from "next/link";
 import { Hero } from "../Coast";
 import { longDate, minutesIn, todayIn } from "@/lib/dates";
 import { greeting } from "@/lib/region";
+import { pushPublicKey, pushReady } from "@/lib/push";
 import { requireUser } from "@/lib/supabase";
 import { signOut } from "../sign-in/actions";
 import { startHosting } from "./actions";
+import Notify from "../notifications/Notify";
 import JobRow, { InviteCard } from "./JobRow";
 import type { CleanerHome } from "./types";
 
@@ -52,6 +54,8 @@ export default async function Page() {
           <p className="muted" style={{ marginTop: 0 }}>Ask your host to add <b>{email}</b> as a cleaner, spelled exactly like that. If they used a different email, sign out and use that one.</p>
         </div>
       )}
+
+      {names.length > 0 && pushReady && <Notify publicKey={pushPublicKey} what="Hear straight away when you're given a clean, or one changes." />}
 
       {!hosting && (
         <form action={startHosting} className="home-out">

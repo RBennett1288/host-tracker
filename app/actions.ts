@@ -9,6 +9,7 @@ import { rowToStay, type BookingRow } from "@/lib/stays";
 import { readTemplate, type Info, type TemplateForm } from "@/lib/messages";
 import { mailReady, sendTest } from "@/lib/mailer";
 import { readJob, readStarters, readTask, type Claim, type JobForm, type StarterPick, type TaskForm } from "@/lib/upkeep";
+import { pushSoon } from "@/lib/push";
 import { runSync } from "@/lib/sync";
 import { siteUrl, tellCleaners } from "@/lib/tell";
 import { myWorkspaces, rememberWorkspace } from "@/lib/workspace";
@@ -315,6 +316,7 @@ export async function syncNow(): Promise<Result & { ok?: number; failed?: number
   }
   try {
     const result = await runSync(supabase, token as string);
+    pushSoon();
     await tellCleaners(supabase, ws);
     revalidatePath("/", "layout");
     return result;

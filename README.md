@@ -117,3 +117,9 @@ answers 503, never an empty calendar, because that would open up taken dates.
 ## Where a booking came from
 
 `app/Site.tsx` shows the booking site's name in its colour, the same colours as the calendars. Not logos: Airbnb's trademark guidelines need written approval for those.
+
+## Guest guide, reports and notifications
+
+- **Guest guide** (`/guides`, `0015_guest_guide.sql`): each home has one private link, `/guide/<key>`, with no sign-in. `private.guide_data` hands over only the parts that are switched on; the door code is off to begin with. Photos stay in the private bucket: guests can open a guide's photos only when the request carries that guide's key (`app/guide/[key]/photo`). `{guest guide}` puts the link in a message.
+- **Reports** (`/reports`, `lib/reports.ts`): counted by the nights guests stay, not the day money arrives.
+- **Notifications** (`/notifications`, `0016_push.sql`, `lib/push.ts`, `public/sw.js`): the database queues them, the app sends them. To switch them on, set `PUSH_KEY` in Vercel to 32 random bytes (base64url), then store the fingerprint of the queue password, which is `sha256(sha256("host-tracker push queue:" + PUSH_KEY))` in lower-case hex, both steps over the hex text: `insert into private.push_secret (fingerprint) values ('…');`. Without the key nothing is sent. Changing the key means everyone turns notifications on again.

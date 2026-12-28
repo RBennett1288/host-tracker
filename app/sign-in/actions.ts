@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db, KEEP_COOKIE } from "@/lib/supabase";
+import { db, KEEP_COOKIE, PUSH_COOKIE } from "@/lib/supabase";
 
 /** Which invite link they came in by. */
 export type Door = "host" | "cleaner" | "manager";
@@ -43,7 +43,13 @@ export async function checkCode(email: string, code: string, keep: boolean, to: 
 }
 
 export async function signOut() {
-  const supabase = await db();
+  const supabase = await db(), jar = await cookies();
+  // This phone stops getting their notifications too.
+  const device = jar.get(PUSH_COOKIE)?.value;
+  if (device) {
+    await supabase.from("push_devices").delete().eq("id", device);
+    jar.delete(PUSH_COOKIE);
+  }
   await supabase.auth.signOut({ scope: "local" });
   redirect("/sign-in");
 }

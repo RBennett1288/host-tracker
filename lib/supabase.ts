@@ -1,9 +1,12 @@
 import "server-only";
+import { createClient } from "@supabase/supabase-js";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const KEEP_COOKIE = "ht_keep";
+/** Which signed-up device this browser is, for notifications. */
+export const PUSH_COOKIE = "ht_push";
 
 export const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
 export const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -40,6 +43,9 @@ export async function db() {
     },
   });
 }
+
+/** For pages opened with a private link and no sign-in. It can only do what a signed-out visitor can. */
+export const guestDb = (headers: Record<string, string> = {}) => createClient(supabaseUrl!, supabaseKey!, { auth: { persistSession: false }, global: { headers } });
 
 /** The signed-in person, or off to the sign-in page. */
 export async function requireUser() {

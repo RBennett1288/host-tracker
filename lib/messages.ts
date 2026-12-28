@@ -18,10 +18,10 @@ export type Template = { id: string; title: string; body: string; event: Event; 
 export type Info = { address: string; getting_in: string; wifi_name: string; wifi_password: string; parking: string; good_to_know: string };
 export const BLANK_INFO: Info = { address: "", getting_in: "", wifi_name: "", wifi_password: "", parking: "", good_to_know: "" };
 export type Log = { booking_id: string; template_id: string; for_date: string; skipped: boolean; sent_at: string };
-export type Place = { id: string; name: string; times: { checkin: string; checkout: string }; info: Info };
+export type Place = { id: string; name: string; times: { checkin: string; checkout: string }; info: Info; guide?: string };
 
 type Facts = { stay: Stay; place: Place; host: string };
-const FILLS: { key: string; value: (f: Facts) => string; info?: true }[] = [
+const FILLS: { key: string; value: (f: Facts) => string; info?: true; guide?: true }[] = [
   { key: "first name", value: ({ stay }) => firstName(stay) || "there" },
   { key: "home", value: ({ place }) => place.name },
   { key: "check-in date", value: ({ stay }) => longDate(stay.checkin) },
@@ -36,6 +36,7 @@ const FILLS: { key: string; value: (f: Facts) => string; info?: true }[] = [
   { key: "wifi password", value: ({ place }) => place.info.wifi_password, info: true },
   { key: "parking", value: ({ place }) => place.info.parking, info: true },
   { key: "good to know", value: ({ place }) => place.info.good_to_know, info: true },
+  { key: "guest guide", value: ({ place }) => place.guide ?? "", guide: true },
 ];
 export const FILL_KEYS = FILLS.map((f) => f.key);
 const SLOT = /\{([^{}\n]*)\}/g;
@@ -50,7 +51,7 @@ const gap = (key: string) => `[${key}]`;
 export const fill = (body: string, facts: Facts) =>
   body.replace(SLOT, (all, key: string) => { const f = find(key); return f ? f.value(facts) || gap(f.key) : all; });
 /** Which blanks are still in the text. */
-export const gaps = (text: string) => FILLS.filter((f) => text.includes(gap(f.key))).map((f) => ({ key: f.key, info: !!f.info }));
+export const gaps = (text: string) => FILLS.filter((f) => text.includes(gap(f.key))).map((f) => ({ key: f.key, info: !!f.info, ...(f.guide && { guide: true }) }));
 
 export const whenLabel = (t: Pick<Template, "event" | "days">) => {
   if (t.event === "ask") return "Only when you pick it";
