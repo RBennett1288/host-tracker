@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import Link from "next/link";
 import { useState } from "react";
 import Payouts from "@/app/Payouts";
@@ -92,7 +93,7 @@ function Entry({ line: l, place, homes, today, tax, ws }: { line: Line; place: s
       <p className="mo-x">
         {l.receipt && <a href={`/photo?b=receipt&p=${encodeURIComponent(l.receipt)}`} target="_blank" rel="noopener noreferrer">See receipt</a>}
         {l.item && <button type="button" className="ap-link" onClick={() => setEditing(true)}>Edit</button>}
-        {l.item && <button type="button" className="ap-link" disabled={busy} onClick={() => confirm(`Delete "${l.what}"${l.receipt ? " and its receipt photo" : ""}? This can't be undone.`) && run(() => deleteItem(l.item!.id))}>Delete</button>}
+        {l.item && <button type="button" className="ap-link" disabled={busy} onClick={() => ask(`Delete "${l.what}"${l.receipt ? " and its receipt photo" : ""}? This can't be undone.`).then((ok) => ok && run(() => deleteItem(l.item!.id)))}>Delete</button>}
         {l.href && <Link href={l.href}>{l.href === "/maintenance" ? "Open in Maintenance" : "Open in Cleaning"}</Link>}
       </p>
       {problem}

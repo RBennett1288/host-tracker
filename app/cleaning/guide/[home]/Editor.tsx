@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import Link from "next/link";
 import { useState } from "react";
 import { useSave } from "@/app/useSave";
@@ -81,7 +82,7 @@ function RoomCard({ r, home, ws, first, last }: { r: Room; home: string; ws: str
         <button type="button" className="soft small" onClick={() => setEditing(true)} aria-label={`Edit ${r.title}`}>Edit</button>
         <button type="button" className="soft small" disabled={busy || first} onClick={() => run(() => moveRoom(home, r.id, -1))} aria-label={`Move ${r.title} up`}>↑</button>
         <button type="button" className="soft small" disabled={busy || last} onClick={() => run(() => moveRoom(home, r.id, 1))} aria-label={`Move ${r.title} down`}>↓</button>
-        <button type="button" className="ap-link ge-x" disabled={busy} onClick={() => confirm(`Delete ${r.title} and its photos? This can't be undone.`) && run(() => deleteRoom(r.id))} aria-label={`Delete ${r.title}`}>Delete</button>
+        <button type="button" className="ap-link ge-x" disabled={busy} onClick={() => ask(`Delete ${r.title} and its photos? This can't be undone.`).then((ok) => ok && run(() => deleteRoom(r.id)))} aria-label={`Delete ${r.title}`}>Delete</button>
       </div>
       {problem}
     </div>

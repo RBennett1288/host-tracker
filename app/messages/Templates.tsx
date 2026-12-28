@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useRef, useState } from "react";
 import { deleteTemplate, saveTemplate } from "@/app/actions";
 import { useSave } from "@/app/useSave";
@@ -54,7 +55,7 @@ function Editor({ template: t, ws, done }: { template?: Template; ws: string; do
       <div className="rv-b">
         <button type="submit" className="go" disabled={busy}>{busy ? "Saving…" : "Save message"}</button>
         <button type="button" className="ghost" disabled={busy} onClick={done}>Cancel</button>
-        {t && <button type="button" className="ghost" disabled={busy} onClick={() => confirm(`Delete "${t.title}"? This can't be undone.`) && run(() => deleteTemplate(t.id), done)}>Delete</button>}
+        {t && <button type="button" className="ghost" disabled={busy} onClick={() => ask(`Delete "${t.title}"? This can't be undone.`).then((ok) => ok && run(() => deleteTemplate(t.id), done))}>Delete</button>}
       </div>
     </form>
   );

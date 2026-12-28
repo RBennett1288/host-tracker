@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import { useSave } from "@/app/useSave";
 import { CleaningFields, LaundryFields, MortgageFields } from "@/app/setup/Fields";
@@ -73,7 +74,7 @@ export function CleanerRow({ cleaner, joined, homes, ws }: { cleaner: CleanerDra
       <div className="rv-b">
         <button type="submit" className="go" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
         <button type="button" className="ghost" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
-        <button type="button" className="su-x" disabled={busy} onClick={() => confirm(`Remove ${cleaner.name}? They won't be able to see any jobs, and their coming cleans will need someone else.`) && run(() => changeSetup({ part: "dropCleaner", id: cleaner.id }, ws))}>Remove</button>
+        <button type="button" className="su-x" disabled={busy} onClick={() => ask(`Remove ${cleaner.name}? They won't be able to see any jobs, and their coming cleans will need someone else.`).then((ok) => ok && run(() => changeSetup({ part: "dropCleaner", id: cleaner.id }, ws)))}>Remove</button>
       </div>
     </form>
   );

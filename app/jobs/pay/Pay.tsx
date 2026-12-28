@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import { useSave } from "@/app/useSave";
 import { niceDate } from "@/lib/dates";
@@ -37,7 +38,7 @@ function Sent({ i, host }: { i: SentInvoice; host: PayHost }) {
       {i.returned && <p>Your host says: &ldquo;{i.returned_note}&rdquo;<br />Remove this one, then send a new one.</p>}
       <p className="mo-x">
         {i.file && <a href={`/photo?b=invoice&p=${encodeURIComponent(i.file)}`} target="_blank" rel="noopener noreferrer">See invoice</a>}
-        {!i.paid_on && <button type="button" className="ap-link" disabled={busy} onClick={() => confirm("Remove this invoice? Your host won't see it any more.") && run(() => withdrawInvoice(i.id))}>Remove</button>}
+        {!i.paid_on && <button type="button" className="ap-link" disabled={busy} onClick={() => ask("Remove this invoice? Your host won't see it any more.").then((ok) => ok && run(() => withdrawInvoice(i.id)))}>Remove</button>}
       </p>
       {problem}
     </div>

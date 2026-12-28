@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { DAYS } from "@/lib/bins";
 import {
@@ -72,8 +73,8 @@ export default function Setup({ initial, workspaceId, today, symbol }: Props) {
     });
   }
 
-  function removeProperty(p: PropertyDraft) {
-    if (p.name.trim() && !confirm(`Remove ${p.name.trim()} and everything saved for it, including its bookings and money? This can't be undone.`)) return;
+  async function removeProperty(p: PropertyDraft) {
+    if (p.name.trim() && !(await ask(`Remove ${p.name.trim()} and everything saved for it, including its bookings and money? This can't be undone.`))) return;
     setError("");
     setD((o) => ({
       ...o,
@@ -105,8 +106,8 @@ export default function Setup({ initial, workspaceId, today, symbol }: Props) {
 
       {step === 0 && (
         <>
-            <button type="button" className="su-sample" onClick={() => {
-              if (!d.props.some((p) => p.name.trim()) || confirm("Replace what you've typed with sample details?"))
+            <button type="button" className="su-sample" onClick={async () => {
+              if (!d.props.some((p) => p.name.trim()) || await ask("Replace what you've typed with sample details?"))
                 patch(sampleDraft(newId, today));
             }}>Fill with sample details</button>
           <p className="muted su-p">Not in Australia? <a href="/settings/you">Set your country and currency first</a>.</p>

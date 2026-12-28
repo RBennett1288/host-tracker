@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import { addCode, addListItem, addStock, changeListItem, clearBought, removeRow, setStock, type ListKind } from "@/app/actions";
 import { useRegion } from "@/app/Region";
@@ -109,7 +110,7 @@ function AddLine({ propertyId, kind, placeholder, button, long }: { propertyId: 
 
 function Remove({ table, id, name }: { table: "list_items" | "access_codes" | "stock_items"; id: string; name: string }) {
   const { busy, run, error } = useSave();
-  return <button type="button" className="ghost small ap-x" disabled={busy} title={error || undefined} aria-label={`Remove ${name}`} onClick={() => confirm(`Remove ${name}?`) && run(() => removeRow(table, id))}>{error ? "Try again" : "✕"}</button>;
+  return <button type="button" className="ghost small ap-x" disabled={busy} title={error || undefined} aria-label={`Remove ${name}`} onClick={() => ask(`Remove ${name}?`).then((ok) => ok && run(() => removeRow(table, id)))}>{error ? "Try again" : "✕"}</button>;
 }
 
 function Reminder({ item }: { item: ListItem }) {

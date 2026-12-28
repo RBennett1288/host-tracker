@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import type { Laundry } from "@/lib/board";
 import { addDays, niceDate } from "@/lib/dates";
@@ -36,7 +37,7 @@ export function LaundryRow({ row, today, home }: { row: Laundry; today: string; 
         )}
         {!home && (
           <button type="button" className="ghost small" disabled={busy} aria-label={`Remove ${row.label}'s laundry`}
-            onClick={() => confirm(`Remove ${row.label}'s laundry from the list?`) && run(() => removeRow("laundry", row.id))}>Remove</button>
+            onClick={() => ask(`Remove ${row.label}'s laundry from the list?`).then((ok) => ok && run(() => removeRow("laundry", row.id)))}>Remove</button>
         )}
       </div>
     </div>

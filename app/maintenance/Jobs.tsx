@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import { deleteJob, finishJob, saveJob, setClaim } from "@/app/actions";
 import { useMoney } from "@/app/Region";
@@ -31,7 +32,7 @@ export function JobRow({ job: j, guests, places, today, ws, host }: { job: Job; 
       <div className="rv-b">
         <button type="button" className={j.done_on ? "ghost" : "go"} disabled={busy} onClick={() => run(() => finishJob(j.id, !j.done_on))}>{j.done_on ? "Not done yet" : "Job done"}</button>
         <button type="button" className="soft" disabled={busy} onClick={() => setEditing(true)}>Edit</button>
-        <button type="button" className="ghost" disabled={busy} onClick={() => confirm(`Delete "${j.title}"? This can't be undone.`) && run(() => deleteJob(j.id))}>Delete</button>
+        <button type="button" className="ghost" disabled={busy} onClick={() => ask(`Delete "${j.title}"? This can't be undone.`).then((ok) => ok && run(() => deleteJob(j.id)))}>Delete</button>
       </div>
       {problem}
     </details>

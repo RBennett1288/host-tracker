@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import { addManager, removeManager, testEmail } from "@/app/actions";
 import { useSave } from "@/app/useSave";
@@ -42,7 +43,7 @@ There's no password, and nothing to install.${host ? `\n\n${host}` : ""}`;
   return (
     <div className="mgr">
       <div className="row"><span><strong>{m.name}</strong><br /><span className="muted" style={{ overflowWrap: "anywhere" }}>{m.email}{!m.joined && " · hasn't joined yet"}</span></span>
-        <button type="button" className="ap-link" disabled={busy} onClick={() => confirm(`Remove ${m.name}? They lose access straight away.`) && run(() => removeManager(m.id))}>Remove</button></div>
+        <button type="button" className="ap-link" disabled={busy} onClick={() => ask(`Remove ${m.name}? They lose access straight away.`).then((ok) => ok && run(() => removeManager(m.id)))}>Remove</button></div>
       {!m.joined && (
         <div className="jbtns">
           <a className="on" href={`mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>Email invite</a>

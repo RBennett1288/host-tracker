@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import CopyButton from "@/app/guide/CopyButton";
 import { useMoney, useRegion } from "@/app/Region";
@@ -36,7 +37,7 @@ export default function Invoice({ i, pay, today }: { i: Card; pay: Pay | null; t
       {i.note && <p>{i.note}</p>}
       {i.file_path && <p><a className="ap-link" href={`/photo?b=invoice&p=${encodeURIComponent(i.file_path)}`} target="_blank" rel="noopener noreferrer">See invoice</a></p>}
       {i.paid_on ? (
-        <div className="py-h"><span className="py-t ok">✓ Paid {niceDate(i.paid_on)}</span><button type="button" className="ap-link" disabled={busy} onClick={() => confirm("Mark this as not paid? It comes out of your costs too.") && run(() => unpayInvoice(i.id))}>Undo</button></div>
+        <div className="py-h"><span className="py-t ok">✓ Paid {niceDate(i.paid_on)}</span><button type="button" className="ap-link" disabled={busy} onClick={() => ask("Mark this as not paid? It comes out of your costs too.").then((ok) => ok && run(() => unpayInvoice(i.id)))}>Undo</button></div>
       ) : i.returned_at ? <p><span className="py-t bad">Sent back</span> {i.returned_note}</p> : mode === "pay" ? (
         <form className="up-c" onSubmit={(e) => { e.preventDefault(); run(() => payInvoice(i.id, date), () => setMode("")); }}>
           {pay ? <DetailsList pay={pay} /> : <p>No payment details from this cleaner yet.</p>}

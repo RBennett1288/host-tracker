@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useEffect, useRef, useState } from "react";
 import { deleteBooking, hideBooking, saveBooking, syncNow, type BookingForm } from "@/app/actions";
 import { WhoPick } from "@/app/JobCard";
@@ -207,8 +208,8 @@ function StayCard({ stay, next, home, cleaners, today, past }: {
         {!stay.cancelled && <button type="button" className="ghost small" onClick={() => setEditing(true)}>Edit</button>}
         {!stay.cancelled && inDays <= 0 && <a className="ap-link" href={`/maintenance?guest=${stay.id}`}>Log an extra job</a>}
         {stay.source === "manual"
-          ? <button type="button" className="ghost small" disabled={busy} onClick={() => confirm(`Delete ${stay.name}'s booking? This can't be undone.`) && run(() => deleteBooking(stay.id))}>Delete</button>
-          : !past && <button type="button" className="ghost small" disabled={busy} onClick={() => confirm("Hide these dates? Use this when it's you blocking the calendar, not a guest. You can bring it back later.") && run(() => hideBooking(stay.id, true))}>Not a guest</button>}
+          ? <button type="button" className="ghost small" disabled={busy} onClick={() => ask(`Delete ${stay.name}'s booking? This can't be undone.`).then((ok) => ok && run(() => deleteBooking(stay.id)))}>Delete</button>
+          : !past && <button type="button" className="ghost small" disabled={busy} onClick={() => ask("Hide these dates? Use this when it's you blocking the calendar, not a guest. You can bring it back later.").then((ok) => ok && run(() => hideBooking(stay.id, true)))}>Not a guest</button>}
       </div>
       {problem}
     </div>

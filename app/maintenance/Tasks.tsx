@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import { deleteTask, finishTask, saveTask, undoTask } from "@/app/actions";
 import { useSave } from "@/app/useSave";
@@ -32,8 +33,8 @@ export function TaskRow({ task: t, places, today, ws }: { task: Task; places: Pl
       {log.length > 1 && <p className="up-f muted">Before that: {log.slice(1, 6).map((l) => year(l.done_on, today)).join(", ")}</p>}
       <div className="rv-b">
         <button type="button" className="soft" disabled={busy} onClick={() => setEditing(true)}>Edit</button>
-        {log.some((l) => l.was_due) && <button type="button" className="ghost" disabled={busy} onClick={() => confirm("Take back the last time you marked this done?") && run(() => undoTask(t.id))}>Undo last done</button>}
-        <button type="button" className="ghost" disabled={busy} onClick={() => confirm(`Delete "${t.title}" and its history? This can't be undone.`) && run(() => deleteTask(t.id))}>Delete</button>
+        {log.some((l) => l.was_due) && <button type="button" className="ghost" disabled={busy} onClick={() => ask("Take back the last time you marked this done?").then((ok) => ok && run(() => undoTask(t.id)))}>Undo last done</button>}
+        <button type="button" className="ghost" disabled={busy} onClick={() => ask(`Delete "${t.title}" and its history? This can't be undone.`).then((ok) => ok && run(() => deleteTask(t.id)))}>Delete</button>
       </div>
       {problem}
     </details>

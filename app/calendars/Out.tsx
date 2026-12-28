@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import Link from "next/link";
 import { useState } from "react";
 import { newCalendarLink } from "@/app/actions";
@@ -30,7 +31,7 @@ export default function Out({ ws, home, site, label, link, seen, count, linked }
         <summary>Where to paste it</summary>
         <ol>{STEPS[site].map((s) => <li key={s}>{s}</li>)}</ol>
         <p className="muted">Sites move things around, so the wording may differ a little.</p>
-        {link && <button type="button" className="ghost small" disabled={busy} onClick={() => confirm("Make a new link? The old one stops working, so you'd need to paste the new one in again.") && fresh()}>Make a new link</button>}
+        {link && <button type="button" className="ghost small" disabled={busy} onClick={() => ask("Make a new link? The old one stops working, so you'd need to paste the new one in again.").then((ok) => ok && fresh())}>Make a new link</button>}
       </details>
       {!linked && <p className="cal-in">{label} bookings aren&apos;t coming in yet, so they won&apos;t block your other sites. <Link href={`/settings/home/${home}?tab=sites`}>Add its calendar link in Settings</Link>.</p>}
       {problem}

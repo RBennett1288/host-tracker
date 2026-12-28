@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import { useState } from "react";
 import { niceDate } from "@/lib/dates";
 import { badThings, COMMS, draftReview, isTrouble, type Comms } from "@/lib/review";
@@ -66,7 +67,7 @@ export default function ReviewCard({ stay, home, daysLeft }: { stay: Stay; home:
       <div className="rv-b">
         {body && <button type="button" className="soft" disabled={busy} onClick={() => save(true)}>{busy ? "Saving…" : "Posted"}</button>}
         {body && <button type="button" className="ghost" disabled={busy} onClick={() => save(false)}>Save for later</button>}
-        <button type="button" className="ghost" disabled={busy} onClick={() => confirm("Skip this review? It will leave your list.") && save(true)}>Skip</button>
+        <button type="button" className="ghost" disabled={busy} onClick={() => ask("Skip this review? It will leave your list.").then((ok) => ok && save(true))}>Skip</button>
       </div>
       {problem}
     </details>

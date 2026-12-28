@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import Link from "next/link";
 import { useState } from "react";
 import { useMoney } from "@/app/Region";
@@ -65,7 +66,7 @@ function PaidRow({ p }: { p: Payment }) {
   const { dollars } = useMoney();
   const { busy, run, problem } = useSave();
   return <>
-    <div className="row"><span>Sent {niceDate(p.paid_on)}</span><b>{dollars(p.amount)}</b><button type="button" className="ghost small" disabled={busy} aria-label={`Remove the ${dollars(p.amount)} payment sent ${niceDate(p.paid_on)}`} onClick={() => confirm(`Remove this ${dollars(p.amount)} payment?`) && run(() => removePayment(p.id))}>Remove</button></div>
+    <div className="row"><span>Sent {niceDate(p.paid_on)}</span><b>{dollars(p.amount)}</b><button type="button" className="ghost small" disabled={busy} aria-label={`Remove the ${dollars(p.amount)} payment sent ${niceDate(p.paid_on)}`} onClick={() => ask(`Remove this ${dollars(p.amount)} payment?`).then((ok) => ok && run(() => removePayment(p.id)))}>Remove</button></div>
     {problem}
   </>;
 }

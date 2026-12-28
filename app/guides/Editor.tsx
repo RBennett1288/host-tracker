@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/app/ask";
 import Link from "next/link";
 import { useState } from "react";
 import CopyButton from "@/app/guide/CopyButton";
@@ -36,7 +37,7 @@ export default function Editor({ ws, place, link, guide, says, phone, sections, 
             <p className="muted">To drop it into a message, tap &quot;guest guide&quot; when you edit one in <Link href="/messages">Messages</Link>.</p>
             <div className="rv-b">
               <button type="button" className="soft small" disabled={live.busy} onClick={() => toggle(false)}>Turn it off</button>
-              <button type="button" className="soft small" disabled={live.busy} onClick={() => confirm("Make a new link? The old one stops working, even for guests you've already sent it to.") && live.run(() => newLink(place.id, ws))}>Make a new link</button>
+              <button type="button" className="soft small" disabled={live.busy} onClick={() => ask("Make a new link? The old one stops working, even for guests you've already sent it to.").then((ok) => ok && live.run(() => newLink(place.id, ws)))}>Make a new link</button>
             </div>
           </details>}
           {live.problem}
@@ -125,7 +126,7 @@ function SectionCard({ s, home, ws, first, last }: { s: Section; home: string; w
         <button type="button" className="soft small" onClick={() => setEditing(true)} aria-label={`Edit ${s.title}`}>Edit</button>
         <button type="button" className="soft small" disabled={busy || first} onClick={() => run(() => moveSection(home, s.id, -1))} aria-label={`Move ${s.title} up`}>↑</button>
         <button type="button" className="soft small" disabled={busy || last} onClick={() => run(() => moveSection(home, s.id, 1))} aria-label={`Move ${s.title} down`}>↓</button>
-        <button type="button" className="ap-link ge-x" disabled={busy} onClick={() => confirm(`Delete "${s.title}" from the guide? This can't be undone.`) && run(() => deleteSection(s.id))} aria-label={`Delete ${s.title}`}>Delete</button>
+        <button type="button" className="ap-link ge-x" disabled={busy} onClick={() => ask(`Delete "${s.title}" from the guide? This can't be undone.`).then((ok) => ok && run(() => deleteSection(s.id)))} aria-label={`Delete ${s.title}`}>Delete</button>
       </div>
       {problem}
     </div>
