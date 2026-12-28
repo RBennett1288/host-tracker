@@ -11,6 +11,7 @@ import { daysBetween } from "@/lib/dates";
 import { moneyFormat } from "@/lib/region";
 import { liveStays, monthCost, nextAfter, noCleaner, plural } from "@/lib/stays";
 import AddCleaner from "./AddCleaner";
+import LateReport from "./LateReport";
 
 export const metadata: Metadata = { title: "Cleaning · Host Tracker" };
 
@@ -24,6 +25,7 @@ export default async function Page() {
   }).sort((a, b) => a.stay.checkout.localeCompare(b.stay.checkout));
   const open = jobs.filter((j) => noCleaner(j.stay)).length;
   const out = laundry.filter((x) => x.status !== "back" && homes.some((y) => y.id === x.property_id)).sort((a, b) => a.due_on.localeCompare(b.due_on));
+  const late = homes.flatMap((home) => home.stays.filter((s) => s.late && !s.cancelled && !s.hidden).map((stay) => ({ stay, place: home.name })));
   const reports = homes.flatMap((home) => home.reports.map((r) => ({ r, place: home.name })));
 
   return (
@@ -39,8 +41,9 @@ export default async function Page() {
           <Invites owner={isOwner} ws={workspace.id} hostName={workspace.host_name} team={team} homes={homes} link={inviteLink} />
           <AddCleaner ws={workspace.id} homes={homes.map((h) => ({ id: h.id, name: h.name }))} />
           <h2>From your cleaners</h2>
+          {late.map(({ stay, place }) => <LateReport key={stay.id} id={stay.id} date={stay.checkout} place={place} who={cleaners.find((c) => c.id === stay.cleanerId)?.name ?? "Your cleaner"} />)}
           {reports.map(({ r, place }) => <CloseoutCard key={r.clean_id} report={r} place={place} />)}
-          {!reports.length && <div className="card"><p className="muted" style={{ margin: 0 }}>When a cleaner finishes, how the guests left it, the restock list, any damage and photos show up here.</p></div>}
+          {!reports.length && !late.length && <div className="card"><p className="muted" style={{ margin: 0 }}>When a cleaner finishes, how the guests left it, the restock list, any damage and photos show up here.</p></div>}
           {workspace.laundry_used && (
             <section>
               <h2>Laundry out<span className="ap-side">{moneyFormat(region).wholeDollars(monthCost(laundry, today))} this month</span></h2>
@@ -50,6 +53,11 @@ export default async function Page() {
               </div>
             </section>
           )}
+          <section>
+            <h2>Room guides</h2>
+            <p className="muted lead">Photos of how each room should look, and your instructions.</p>
+            <div className="card rows">{homes.map((home) => <Link key={home.id} className="row ap-row" href={`/cleaning/guide/${home.id}`}><strong>{home.name}</strong><span className="muted">Open</span></Link>)}</div>
+          </section>
           <section>
             <h2>Checklists</h2>
             <div className="card rows">{homes.map((home) => <Link key={home.id} className="row ap-row" href={`/p/${home.id}?tab=clean`}><strong>{home.name}</strong><span className="muted">Open</span></Link>)}</div>

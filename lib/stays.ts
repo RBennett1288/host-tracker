@@ -21,7 +21,7 @@ export type BookingRow = {
   acked_at: string | null;
   cancelled_at: string | null;
   hidden: boolean;
-  cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; clean_availability?: { cleaner_id: string; free: boolean }[]; closeouts?: One<{ cleaner_name: string; damage: boolean; guest_condition: string; guest_ticks: string[]; guest_note: string }> }>;
+  cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; confirmed_at?: string | null; report_off?: boolean; clean_availability?: { cleaner_id: string; free: boolean }[]; closeouts?: One<{ cleaner_name: string; damage: boolean; guest_condition: string; guest_ticks: string[]; guest_note: string }> }>;
   guest_reviews?: One<{ guest_condition: string; guest_ticks: string[]; communication: string; body: string; done_at: string | null }>;
 };
 
@@ -49,6 +49,9 @@ export type Stay = {
   hidden: boolean;
   hostCleans: boolean;
   mail: "" | "sent" | "failed" | "soon" | "waiting"; // has the cleaner been emailed about this clean?
+  confirmed: "" | "yes" | "waiting"; // has the cleaner said they'll be there?
+  reportOff: boolean; // the host doesn't need a report for this one
+  late: boolean; // a day has gone by with no report
   hostLabel: string; // "You", or the host's name when a manager is looking
   cleanerId: string | null;
   cleaned: boolean;
@@ -89,6 +92,9 @@ export function rowToStay(r: BookingRow, hostLabel = "You", zone = "Australia/Sy
     hostCleans: !!clean?.host_cleans,
     hostLabel,
     mail: "",
+    confirmed: clean?.confirmed_at ? "yes" : "",
+    reportOff: !!clean?.report_off,
+    late: false,
     cleanerId: clean?.cleaner_id ?? null,
     cleaned: !!clean?.done_at,
     cleanId: clean?.id ?? "",
@@ -123,6 +129,12 @@ export function jobWindow(t: Times, same: boolean) {
   return { out, end: same ? arrive : out + t.cleanHours * 60, same, gap, tight: same && gap < t.cleanHours };
 }
 
+/** A day after the clean should have finished, with nothing from the cleaner. Reports can be sent for a week. */
+export function reportLate(s: Stay, t: Times, today: string, minutes: number) {
+  const days = daysBetween(s.checkout, today);
+  return !!s.cleanerId && !s.closedBy && !s.reportOff && days <= 7 && days * 1440 + minutes >= toMinutes(t.checkout) + t.cleanHours * 60 + 1440;
+}
+
 /** Pairs of stays that share a night. */
 export function clashes(live: Stay[]): [Stay, Stay][] {
   const found: [Stay, Stay][] = [];
@@ -143,7 +155,7 @@ export const FEED_LABEL = Object.fromEntries(PLATFORMS.map((p) => [p.key, p.labe
 export type Report = {
   clean_id: string; property_id: string; cleaner_name: string; clean_date: string; restock: string[];
   damage: boolean; damage_text: string; notes: string; photos: string[]; acked_at: string | null;
-  guest_condition: Condition; guest_ticks: string[]; guest_note: string;
+  guest_condition: Condition; guest_ticks: string[]; guest_note: string; photo_rooms?: string[]; // the room each photo is of, or ""
 };
 
 export type Alert = { key: string; icon: string; title: string; text: string; date: string; tab: "today" | "bookings" | "clean" | "house" };
@@ -164,6 +176,10 @@ export function alertsFor(o: {
     if (away >= 0 && away < o.warningDays && noCleaner(s)) {
       add({ date: s.checkout, key: `c${s.id}`, icon: "🧹", title: "No cleaner", text: ` for ${o.name} · ${niceDate(s.checkout)}, ${away ? `${away} day${away === 1 ? "" : "s"} away` : "today"} (${s.name} checks out)`, tab: "clean" });
     }
+    if (s.confirmed === "waiting" && away >= 0 && away <= 2) {
+      add({ date: s.checkout, key: `w${s.id}`, icon: "🧹", title: "Clean not confirmed", text: ` at ${o.name} · ${niceDate(s.checkout)}: your cleaner hasn't confirmed yet`, tab: "clean" });
+    }
+    if (s.late) add({ date: o.today, key: `r${s.id}`, icon: "📋", title: "No report from your cleaner", text: ` at ${o.name} · ${niceDate(s.checkout)}`, tab: "clean" });
     if (away >= 0 && away < Math.max(14, o.warningDays) && !s.cleaned) {
       const w = cleanWindow(o.times, s, nextAfter(live, s));
       if (w.tight) add({ date: s.checkout, key: `t${s.id}`, icon: "⏱️", title: "Tight changeover", text: ` at ${o.name} · ${niceDate(s.checkout)}: only ${w.gap}h between guests, a clean takes ${o.times.cleanHours}h`, tab: "clean" });

@@ -22,7 +22,8 @@ export default function CloseoutCard({ report: r, place }: { report: Report; pla
         <div className="co-thumbs">
           {r.photos.map((p, i) => {
             const url = `/photo?b=clean&p=${encodeURIComponent(p)}`;
-            return <a key={p} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`Clean photo ${i + 1}, open full size`} loading="lazy" /></a>;
+            const room = r.photo_rooms?.[i];
+            return <a key={p} href={url} target="_blank" rel="noreferrer"><img src={url} alt={`${room || "Clean"} photo ${i + 1}, open full size`} loading="lazy" />{room && <small>{room}</small>}</a>;
           })}
         </div>
       )}

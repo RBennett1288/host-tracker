@@ -8,7 +8,9 @@ import { daysBetween, fromMinutes, niceDate, whenText } from "@/lib/dates";
 import { jobWindow, plural } from "@/lib/stays";
 import { requireUser } from "@/lib/supabase";
 import type { JobSheet } from "../types";
+import Confirm from "../Confirm";
 import CloseOut from "./CloseOut";
+import Rooms from "./Rooms";
 
 export const metadata: Metadata = { title: "Your job · Host Tracker" };
 
@@ -42,12 +44,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <div><strong>BIN NIGHT: put the bins out!</strong><br />{bin.bins.map((k) => BINS[k].label).join(" + ")} out on the roadside that night.</div>
           </div>
         )}
-        {job.closed ? <p style={{ margin: "12px 0 0" }}><strong>✅ Closed out · thanks!</strong></p>
-          : away > 0 ? <p className="muted" style={{ margin: "12px 0 0" }}>You can close out this clean on the day.</p>
-          : job.can_close && <a href="#close" className="filebtn ap-go">Close out clean</a>}
+        {job.closed ? <p style={{ margin: "12px 0 0" }}><strong>✅ Report sent · thanks!</strong></p>
+          : away > 0 ? <p className="muted" style={{ margin: "12px 0 0" }}>Your checklist and report open on the day.</p>
+          : job.can_close && <a href="#close" className="filebtn ap-go">{away < 0 ? "Send your report" : "Finished? Send your report"}</a>}
+        {!job.closed && away >= 0 && (job.confirmed ? <p className="cf-yes">✓ You&apos;ve confirmed</p> : <p className="cf-yes ask">Can you do this one?</p>)}
+        {!job.closed && away >= 0 && <Confirm id={job.id} confirmed={job.confirmed} />}
       </div></div>
-      <Checklists key={job.id} cleanId={job.id} items={job.items} ticks={job.ticks} />
-      {job.can_close && <CloseOut id={job.id} folder={job.folder} property={job.property} host={job.host || "your host"} stock={job.stock} />}
+      {(job.notes || job.rooms.length > 0) && <Rooms notes={job.notes} rooms={job.rooms} host={job.host || "your host"} />}
+      <Checklists key={job.id} cleanId={away > 0 ? "" : job.id} wait={away > 0 ? `Have a look ahead. You can tick these off from ${niceDate(job.date)}.` : undefined} items={job.items} ticks={job.ticks} />
+      {job.can_close && <CloseOut id={job.id} folder={job.folder} property={job.property} host={job.host || "your host"} stock={job.stock} rooms={job.rooms} />}
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createTransport } from "nodemailer";
-import { invite, words, type JobMail } from "./jobMail";
+import { invite, lateWords, words, type JobMail, type Late } from "./jobMail";
 import { reminderWords, type Reminder } from "./upkeep";
 
 // Sends through an ordinary mailbox. SMTP_USER and SMTP_PASSWORD are set in Vercel;
@@ -73,6 +73,30 @@ export async function runReminders(supabase: SupabaseClient, token: string, base
   }
   const saved = await supabase.rpc("upkeep_mail_sent", { token, ids: r.tasks.map((t) => t.id) });
   if (saved.error) console.error("upkeep_mail_sent failed", saved.error.code, saved.error.message);
+}
+
+/** A day after a clean with no report: a nudge for the cleaner, and a heads-up for the host. */
+export async function runLate(supabase: SupabaseClient, token: string, base: string) {
+  if (!mailReady) return;
+  const { data, error } = await supabase.rpc("late_mail_take", { token });
+  if (error) return console.error("late_mail_take failed", error.code, error.message);
+  const list = (data ?? []) as Late[];
+  if (!list.length) return;
+  const box = open();
+  for (const x of list) {
+    const mail = lateWords(x, base);
+    // One not going through shouldn't stop the other, or make it go twice.
+    const [host, cleaner] = await Promise.allSettled([
+      box.sendMail({ from: { name: "Host Tracker", address: user }, to: { name: x.host, address: x.host_email }, ...mail.host }),
+      box.sendMail({ from: { name: x.host.trim() || "Host Tracker", address: user }, to: { name: x.cleaner, address: x.cleaner_email }, replyTo: x.host_email, ...mail.cleaner }),
+    ]);
+    for (const r of [host, cleaner]) if (r.status === "rejected") console.error("late report email failed", (r.reason as { code?: string }).code);
+    // If neither went, it's tried again in a few hours.
+    if (host.status === "rejected" && cleaner.status === "rejected") continue;
+    const saved = await supabase.rpc("late_mail_sent", { token, clean: x.id });
+    if (saved.error) console.error("late_mail_sent failed", saved.error.code, saved.error.message);
+  }
+  box.close();
 }
 
 /** A pretend job, sent to the person asking. */

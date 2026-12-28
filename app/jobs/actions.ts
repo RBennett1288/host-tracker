@@ -17,10 +17,11 @@ async function call(fn: string, args: Record<string, unknown>, gone: string): Pr
   const { supabase } = await requireUser();
   const { data, error } = await supabase.rpc(fn, args);
   if (error) {
+    if (error.code === "HT001") return { error: "Your host has asked for a photo of another room. Refresh this page to see which." };
     console.error(fn, "failed", error.code, error.message);
     return { error: "That didn't save. Check your connection and try again." };
   }
-  if (fn === "close_job" || fn === "set_availability") pushSoon(); // lets the host know
+  if (fn === "close_job" || fn === "confirm_job" || fn === "set_availability") pushSoon(); // lets the host know
   revalidatePath("/", "layout");
   return data ? {} : { error: gone };
 }
@@ -30,6 +31,10 @@ export async function acceptInvite(invite: string): Promise<Result> {
 }
 export async function setAvailability(clean: string, free: boolean | null): Promise<Result> {
   return call("set_availability", { clean, is_free: free }, "This job isn't open any more.");
+}
+/** Yes, they'll be there, or no, and it goes back to the host. */
+export async function confirmJob(clean: string, coming: boolean): Promise<Result> {
+  return call("confirm_job", { clean, coming: coming === true }, "This job has changed. Refresh the page to see the latest.");
 }
 
 /** Adds one photo to a clean that isn't closed out yet. Storage security checks it's their job. */
@@ -46,13 +51,14 @@ export async function addCleanPhoto(form: FormData): Promise<{ path: string } | 
   return { path };
 }
 
-export type CloseOutForm = { restock: string[]; damage: boolean; damageText: string; notes: string; photos: string[]; condition: Condition; ticks: string[]; guestNote: string };
+export type CloseOutForm = { restock: string[]; damage: boolean; damageText: string; notes: string; photos: { path: string; room: string | null }[]; condition: Condition; ticks: string[]; guestNote: string };
 export async function closeJob(clean: string, f: CloseOutForm): Promise<Result> {
   const lines = (x: unknown, max: number) => (Array.isArray(x) ? x.filter((t): t is string => typeof t === "string").slice(0, max) : []);
   const words = (x: unknown) => (typeof x === "string" ? x.trim().slice(0, 1000) : "");
   if (f.damage && !words(f.damageText)) return { error: "Say what's damaged and where." };
+  const photos = (Array.isArray(f.photos) ? f.photos : []).filter((p) => typeof p?.path === "string").slice(0, 40);
   return call("close_job", {
-    clean, restock: lines(f.restock, 100), damage: f.damage === true, damage_text: words(f.damageText), notes: words(f.notes), photos: lines(f.photos, 10),
+    clean, restock: lines(f.restock, 100), damage: f.damage === true, damage_text: words(f.damageText), notes: words(f.notes), photos: photos.map((p) => p.path), rooms: photos.map((p) => (UUID.test(String(p.room)) ? p.room : null)),
     guest_condition: isCondition(f.condition) ? f.condition : "", guest_ticks: cleanTicks(f.ticks), guest_note: words(f.guestNote).slice(0, 300),
   }, "This job can't be closed out any more. Ask your host.");
 }

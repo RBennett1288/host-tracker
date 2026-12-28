@@ -54,13 +54,29 @@ export function words(m: JobMail, link: string) {
   const where = d.town ? `${place}, ${oneLine(d.town)}` : place;
   const time = `${clock(d.start, m.zone)} to ${clock(d.end, m.zone)}`;
   const top = m.kind === "new" ? `You're booked to clean ${place}.` : m.kind === "changed" ? `The details of your clean at ${place} have changed.` : `Your clean at ${place} is off. You don't need to do anything.`;
-  const foot = m.kind === "off" ? "The calendar invite is cancelled too." : `The calendar invite is attached. How to get in shows on the job page on the day. Can't make it? Reply to this email to tell ${host}.`;
+  const foot = m.kind === "off" ? "The calendar invite is cancelled too." : `The calendar invite is attached. Your checklist and how to get in open on the day. Can't make it? Say so on the job page and ${host} will find someone else.`;
   const subject = `${m.kind === "new" ? "You're booked" : m.kind === "changed" ? "Changed" : "Cancelled"}: ${place}, ${day}`;
-  const text = [`Hi ${oneLine(d.name)},`, top, `${where}\n${day}, ${time}`, ...(m.kind === "off" ? [] : [`See the job: ${link}`]), foot, m.host ? host : ""].filter(Boolean).join("\n\n");
+  const text = [`Hi ${oneLine(d.name)},`, top, `${where}\n${day}, ${time}`, ...(m.kind === "off" ? [] : [`See the job and confirm: ${link}`]), foot, m.host ? host : ""].filter(Boolean).join("\n\n");
   const html = `<div style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;color:#12343b;max-width:480px;margin:0 auto;padding:16px">
 <p>Hi ${esc(oneLine(d.name))},</p><p>${esc(top)}</p>
 <div style="border:1px solid #d9e4e4;border-radius:14px;padding:14px 16px;margin:16px 0"><b>${esc(where)}</b><br>${esc(`${day}, ${time}`)}</div>
-${m.kind === "off" ? "" : `<p><a href="${esc(link)}" style="display:inline-block;background:#0d6470;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:99px">See the job</a></p>`}
+${m.kind === "off" ? "" : `<p><a href="${esc(link)}" style="display:inline-block;background:#0d6470;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:99px">See the job and confirm</a></p>`}
 <p style="color:#4d676c;font-size:14px">${esc(foot)}</p>${m.host ? `<p>${esc(host)}</p>` : ""}</div>`;
   return { subject, text, html };
+}
+
+export type Late = { id: string; home: string; date: string; cleaner: string; cleaner_email: string; host: string; host_email: string };
+/** What goes out when a report is a day late. */
+export function lateWords(x: Late, base: string) {
+  const place = oneLine(x.home), day = niceDate(x.date), who = oneLine(x.cleaner), host = oneLine(x.host);
+  const mail = (subject: string, hi: string, body: string, label: string, link: string) => ({
+    subject, text: [`Hi ${hi || "there"},`, body, `${label}: ${link}`].join("\n\n"),
+    html: `<div style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;color:#12343b;max-width:480px;margin:0 auto;padding:16px">
+<p>Hi ${esc(hi || "there")},</p><p>${esc(body)}</p>
+<p><a href="${esc(link)}" style="display:inline-block;background:#0d6470;color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:99px">${esc(label)}</a></p></div>`,
+  });
+  return {
+    host: mail(`No cleaning report yet: ${place}, ${day}`, host, `${who} hasn't sent a report for the clean at ${place} on ${day}. We've sent them a reminder. If you don't need one, tap "I don't need it" on the Cleaning page.`, "Open Cleaning", `${base}/cleaning`),
+    cleaner: mail(`Report needed: ${place}, ${day}`, who, `Your report for the clean at ${place} on ${day} hasn't been sent yet. It only takes a minute${host ? `, and ${host} is waiting on it` : ""}.`, "Send your report", `${base}/jobs/${x.id}#close`),
+  };
 }

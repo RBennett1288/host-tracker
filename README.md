@@ -127,3 +127,7 @@ answers 503, never an empty calendar, because that would open up taken dates.
 ## Past bookings from a file
 
 `/bookings/import` reads a CSV, `.xlsx`, `.xls` or HTML-table export in the browser (`lib/sheet.ts`; the file itself isn't uploaded), finds the columns by their headings (`lib/pastStays.ts`, with a picker when that fails), and shows what will be added. The server compares again before saving, so the same file twice adds nothing. Only finished stays are added; ones already here only get blank details filled in. Stays from one upload share `bookings.imported_at` (`0017_past_bookings.sql`), which is what Undo removes.
+
+## The cleaner's workflow
+
+`0018_cleaner_flow.sql`. A cleaner confirms a clean they're given or hands it back (`confirm_job`; a new date or cleaner clears it). Hosts describe each home at `/cleaning/guide/[home]`: notes, and rooms with photos, an instruction list and a "needs a photo" tick (`clean_guides`, `clean_rooms`; photos in `property-photos/<workspace>/rooms/`, readable by the booked cleaner through `private.room_shows`). `close_job` refuses a report that's missing a photo the host asked for. The hourly timer runs `private.clean_alerts()`: a reminder on the morning, and one alert to host and cleaner 24 hours after the clean should have finished with no report, by notification and email. "I don't need it" sets `cleans.report_off`.

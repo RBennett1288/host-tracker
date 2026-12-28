@@ -66,15 +66,18 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
   );
 }
 
-/** Whether the cleaner has had their email and calendar invite. */
+/** Whether the cleaner has confirmed, and had their email and calendar invite. */
 function MailNote({ stay, who, cleaners }: { stay: Stay; who: string | null; cleaners: Person[] }) {
   const name = cleaners.find((c) => c.id === who)?.name;
-  if (!stay.mail || !name || who !== stay.cleanerId) return null;
+  if (!(stay.mail || stay.confirmed) || !name || who !== stay.cleanerId) return null;
   return (
-    <p className={`mailed${stay.mail === "failed" ? " bad" : ""}`}>
+    <>
+    {stay.cleaned ? null : stay.confirmed === "yes" ? <p className="mailed yes">✓ {name} has confirmed</p> : stay.confirmed === "waiting" && <p className="mailed wait">Waiting for {name} to confirm</p>}
+    {stay.mail && <p className={`mailed${stay.mail === "failed" ? " bad" : ""}`}>
       {stay.mail === "sent" ? `✓ Emailed ${name} a calendar invite` : stay.mail === "soon" ? `${name} will get an email with a calendar invite shortly`
         : stay.mail === "waiting" ? `${name} hasn't accepted your invite yet, so hasn't been emailed` : `The email to ${name} didn't go through. We'll try again within the hour.`}
-    </p>
+    </p>}
+    </>
   );
 }
 

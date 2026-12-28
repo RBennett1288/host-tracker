@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { runMail, runReminders } from "@/lib/mailer";
+import { runLate, runMail, runReminders } from "@/lib/mailer";
 import { runPush } from "@/lib/push";
 import { runSync } from "@/lib/sync";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase";
@@ -17,6 +17,7 @@ export async function POST(request: Request) {
     // After the calendars, because a changed booking can change who needs telling.
     await runMail(supabase, token, new URL(request.url).origin);
     await runReminders(supabase, token, new URL(request.url).origin);
+    await runLate(supabase, token, new URL(request.url).origin);
     await runPush();
     return Response.json(result);
   } catch (e) {

@@ -6,6 +6,7 @@ import { fromMinutes, niceDate } from "@/lib/dates";
 import { jobWindow, plural } from "@/lib/stays";
 import { useSave } from "../useSave";
 import { acceptInvite, setAvailability } from "./actions";
+import Confirm from "./Confirm";
 import type { Invite, Job } from "./types";
 
 export default function JobRow({ job, showHost }: { job: Job; showHost: boolean }) {
@@ -30,11 +31,12 @@ export default function JobRow({ job, showHost }: { job: Job; showHost: boolean 
       </div>
       {job.mine ? (
         <>
-          <div className="jmine">{job.closed ? "Closed out · thanks!" : "You're booked for this clean"}</div>
+          {job.date < job.today && !job.closed ? <div className="jmine late">Report not sent yet</div> : <div className={`jmine${job.closed || job.confirmed ? "" : " ask"}`}>{job.closed ? "Report sent · thanks!" : job.confirmed ? "✓ You've confirmed this clean" : "You've been given this clean"}</div>}
+          {!job.closed && !job.confirmed && job.date >= job.today && <Confirm id={job.id} />}
           {!job.closed && (
             <div className={`jbtns${canClose ? "" : " ap-one"}`}>
               <Link href={`/jobs/${job.id}`}>Open job</Link>
-              {canClose && <Link className="on" href={`/jobs/${job.id}#close`}>Close out clean</Link>}
+              {canClose && <Link className="on" href={`/jobs/${job.id}#close`}>Send report</Link>}
             </div>
           )}
         </>

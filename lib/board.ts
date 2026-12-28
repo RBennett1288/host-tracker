@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { addDays, dateOf, dayOfMonth, formatTime, minutesIn, todayIn } from "./dates";
 import { mailReady } from "./mailer";
 import { one, PLATFORMS } from "./setup";
-import { rowToStay, type BookingRow, type FeedRow, type Report, type Stay } from "./stays";
+import { reportLate, rowToStay, type BookingRow, type FeedRow, type Report, type Stay } from "./stays";
 import { loadWorkspace } from "./workspace";
 
 export type Laundry = {
@@ -22,7 +22,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
 
   const only = <T extends { eq(column: string, value: string): T }>(q: T) => (propertyId ? q.eq("property_id", propertyId) : q);
   const page = (from: number) => {
-    let q = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, clean_availability(cleaner_id, free), closeouts(cleaner_name, damage, guest_condition, guest_ticks, guest_note)), guest_reviews(*)").eq("workspace_id", workspace.id));
+    let q = only(supabase.from("bookings").select("*, cleans(id, host_cleans, cleaner_id, done_at, confirmed_at, report_off, clean_availability(cleaner_id, free), closeouts(cleaner_name, damage, guest_condition, guest_ticks, guest_note)), guest_reviews(*)").eq("workspace_id", workspace.id));
     // The dashboard only needs current stays and what was paid this month.
     if (!everything) q = q.or(`checkout.gte.${addDays(today, -Math.max(15, dayOfMonth(today)))},paid_on.gte.${today.slice(0, 7)}-01`);
     return q.order("checkin", { ascending: false }).order("id").range(from, from + 999);
@@ -58,8 +58,11 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
   // What each booked cleaner has been emailed, for the job board.
   const mail = new Map((t.data as { clean_id: string; cleaner_id: string; told: object | null; error: string }[]).map((x) => [x.clean_id + x.cleaner_id, x]));
   const joined = new Map(cleaners.map((c) => [c.id, !!c.user_id]));
+  const minutes = minutesIn(workspace.time_zone), times = new Map(properties.map((p) => [p.id, { checkin: p.checkin_time, checkout: p.checkout_time, cleanHours: Number(p.clean_hours) }]));
   for (const x of stays) {
+    x.late = joined.get(x.cleanerId ?? "") === true && reportLate(x, times.get(x.propertyId)!, today, minutes);
     if (!x.cleanerId || x.cleaned || x.checkout < today) continue;
+    if (!x.confirmed && joined.get(x.cleanerId)) x.confirmed = "waiting";
     const m = mail.get(x.cleanId + x.cleanerId);
     x.mail = m?.error ? "failed" : m?.told ? "sent" : !mailReady ? "" : joined.get(x.cleanerId) ? "soon" : "waiting";
   }
@@ -78,7 +81,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
       town: p.town,
       facts: [p.bedrooms && `${p.bedrooms} bedroom${p.bedrooms === 1 ? "" : "s"}`, p.sleeps && `sleeps ${p.sleeps}`].filter(Boolean).join(" · "),
       photo: p.photo_path ? `/photo?p=${encodeURIComponent(p.photo_path)}` : "",
-      times: { checkin: p.checkin_time, checkout: p.checkout_time, cleanHours: Number(p.clean_hours) },
+      times: times.get(p.id)!,
       checkinText: formatTime(p.checkin_time),
       checkoutText: formatTime(p.checkout_time),
       mortgage: mine?.mortgage_amount && mine.mortgage_due_day ? { amount: Number(mine.mortgage_amount), day: mine.mortgage_due_day } : null,
@@ -109,7 +112,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
 
   return {
     region: { country: workspace.country, currency: workspace.currency, zone: workspace.time_zone },
-    supabase, email, workspace, me, isOwner, properties, homes, allHomes, today, minutes: minutesIn(workspace.time_zone), syncDue,
+    supabase, email, workspace, me, isOwner, properties, homes, allHomes, today, minutes, syncDue,
     cleaners: cleaners.map((c) => ({ id: c.id, name: c.name })),
     team: cleaners.map((c) => ({ id: c.id, name: c.name, email: c.email, joined: !!c.user_id, homes: c.cleaner_properties.map((x) => x.property_id) })),
     laundry: (l.data as Laundry[]).map((x) => ({ ...x, cost: x.cost == null ? null : Number(x.cost) })),

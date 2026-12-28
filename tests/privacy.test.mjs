@@ -9,7 +9,7 @@ import { sampleDraft, toPayload } from "../lib/setup.ts";
 
 const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties",
-  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links", "upkeep_tasks", "upkeep_log", "extra_jobs", "money_items", "mortgage_payments", "guest_guides", "guide_sections"];
+  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links", "upkeep_tasks", "upkeep_log", "extra_jobs", "money_items", "mortgage_payments", "guest_guides", "guide_sections", "clean_guides", "clean_rooms"];
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const opts = { auth: { persistSession: false } };
 
@@ -32,6 +32,8 @@ test("hosts are isolated from each other", { skip: !TEST_SECRET && "no local Sup
     const pid = payload.properties[0].id, own = { workspace_id: ws.data.id, property_id: pid };
     for (const [table, row] of [
       ["bookings", { guest_name: "Marcus", checkin: day(20), checkout: day(23), payout: 860 }],
+      ["clean_guides", { notes: "Linen is in the hall" }],
+      ["clean_rooms", { title: "Kitchen" }],
       ["laundry", { label: "Marcus", sent_on: day(0), due_on: day(2) }],
       ["list_items", { kind: "buy", body: "Bin liners" }],
       ["access_codes", { label: "Lockbox", code: "1234" }],

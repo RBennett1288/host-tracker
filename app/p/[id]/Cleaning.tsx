@@ -1,6 +1,7 @@
 "use client";
 
 import { finishClean } from "@/app/actions";
+import Link from "next/link";
 import BinIcon from "@/app/BinIcon";
 import Checklists from "@/app/Checklists";
 import CloseoutCard from "@/app/CloseoutCard";
@@ -65,17 +66,18 @@ export default function Cleaning({ home, today, cleaners, bin, laundry, items, t
 
       {home.reports.length > 0 && (
         <section>
-          <h2>Clean close-outs</h2>
+          <h2>Cleaning reports</h2>
           {home.reports.slice(0, 3).map((r) => <CloseoutCard key={r.clean_id} report={r} />)}
           {home.reports.length > 3 && (
             <details className="card fold">
-              <summary><span>Earlier close-outs</span><b className="muted">{home.reports.length - 3}</b></summary>
+              <summary><span>Earlier reports</span><b className="muted">{home.reports.length - 3}</b></summary>
               {home.reports.slice(3).map((r) => <CloseoutCard key={r.clean_id} report={r} />)}
             </details>
           )}
         </section>
       )}
 
+      <Link href={`/cleaning/guide/${home.id}`} className="card msg-n"><span><b>Room guide</b><small>Photos of how each room should look, and notes for your cleaner</small></span><span className="pill">Open</span></Link>
       <Checklists key={stay?.cleanId} propertyId={home.id} cleanId={stay?.cleanId ?? ""} items={items} ticks={ticks.filter((t) => t.clean_id === stay?.cleanId).map((t) => t.item_id)} />
     </>
   );

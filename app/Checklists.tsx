@@ -12,13 +12,14 @@ const LISTS = [
 ] as const;
 
 /** The two lists for one clean. The host can also change them (pass the property). */
-export default function Checklists({ cleanId, items, ticks, propertyId }: {
+export default function Checklists({ cleanId, items, ticks, propertyId, wait }: {
+  /** Why it can't be ticked yet. */ wait?: string;
   cleanId: string; items: CheckItem[]; ticks: string[]; propertyId?: string;
 }) {
   return (
     <section>
       <h2>Checklists</h2>
-      <p className="muted" style={{ margin: "0 0 6px" }}>{cleanId ? "Tick as you go. Ticks save, so you can pick up where you left off. Each clean starts with a fresh list." : "You can tick these off once there's a clean coming up."}</p>
+      <p className="muted" style={{ margin: "0 0 6px" }}>{wait ?? (cleanId ? "Tick as you go. Ticks save, so you can pick up where you left off. Each clean starts with a fresh list." : "You can tick these off once there's a clean coming up.")}</p>
       {LISTS.map((l) => <List key={l.kind} {...l} cleanId={cleanId} items={items.filter((i) => i.kind === l.kind)} ticks={ticks} propertyId={propertyId} />)}
     </section>
   );

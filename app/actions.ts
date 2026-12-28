@@ -176,6 +176,13 @@ export async function ackCloseout(cleanId: string): Promise<Result> {
   return finish("ackCloseout", await supabase.from("closeouts").update({ acked_at: new Date().toISOString() }).eq("clean_id", cleanId).select("clean_id"));
 }
 
+/** The host doesn't need a report for this clean, so the reminder goes away. */
+export async function skipReport(bookingId: string): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(bookingId)) return { error: FAILED };
+  return finish("skipReport", await supabase.from("cleans").update({ report_off: true }).eq("booking_id", bookingId).select("id"));
+}
+
 /** A review the host has checked. Done means posted, or they chose to skip it. */
 export async function saveReview(bookingId: string, f: { condition: Condition; ticks: string[]; comms: Comms; body: string; done: boolean }): Promise<Result> {
   const { supabase, ws } = await mine();
