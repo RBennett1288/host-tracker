@@ -1,10 +1,10 @@
 /** Shrinks a phone photo before upload. Redrawing it also strips the hidden location data. */
-export async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File, longest = 1400): Promise<Blob> {
   const img = new Image();
   img.src = URL.createObjectURL(file);
   try {
     await img.decode();
-    const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const scale = Math.min(1, longest / Math.max(img.width, img.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);

@@ -45,7 +45,7 @@ export default function Form({ initial, owner, ws }: { initial: SettingsForm; ow
             <label className="su-f">What it&apos;s called<input maxLength={20} value={f.taxName} onChange={(e) => set({ taxName: e.target.value })} /></label>
             <label className="su-f">Your rate (%)<input inputMode="decimal" placeholder="Blank if you don't charge it" value={f.taxRate} onChange={(e) => set({ taxRate: e.target.value })} /></label>
           </div>
-          <p className="muted">Kept ready for costs, receipts and direct bookings. Nothing uses it yet. Your accountant can tell you if you need to charge it.</p>
+          <p className="muted">With a rate here, each cost you add gets a tick box for tax, and your Money page adds it up. Your accountant can tell you if you can claim it.</p>
         </div>
       </section>
       <button type="submit" className="go" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>

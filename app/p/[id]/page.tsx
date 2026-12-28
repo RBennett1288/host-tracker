@@ -5,6 +5,7 @@ import Nav from "@/app/Nav";
 import Shell from "@/app/Shell";
 import { nextBinNight } from "@/lib/bins";
 import { loadBoard } from "@/lib/board";
+import { loadBooks } from "@/lib/moneyData";
 import { rowToProperty } from "@/lib/setup";
 import { TABS, type Tab } from "@/lib/tabs";
 import Property from "./Property";
@@ -20,11 +21,12 @@ export default async function Page({ params, searchParams }: {
   if (!home) notFound();
   const { supabase, workspace, today } = board, listing = home.links[0];
 
-  const [lists, codes, items, ticks] = await Promise.all([
+  const [lists, codes, items, ticks, books] = await Promise.all([
     supabase.from("list_items").select("id, kind, body, done_at, created_at").eq("property_id", id).order("created_at", { ascending: false }).limit(500),
     supabase.from("access_codes").select("id, label, code, note").eq("property_id", id).order("created_at"),
     supabase.from("checklist_items").select("id, kind, section, body").eq("property_id", id).order("position").order("created_at"),
     supabase.from("clean_ticks").select("clean_id, item_id, cleans!inner(done_at)").eq("cleans.property_id", id).is("cleans.done_at", null),
+    loadBooks(supabase, workspace.id, id),
   ]);
   for (const r of [lists, codes, items, ticks]) if (r.error) throw new Error("Could not load: " + r.error.message);
 
@@ -47,7 +49,7 @@ export default async function Page({ params, searchParams }: {
         cleaners={board.cleaners}
         bin={nextBinNight(rowToProperty(board.properties.find((p) => p.id === id)!).bins, today)}
         laundry={workspace.laundry_used ? { rows: board.laundry, name: workspace.laundry_name, bagCost: money(workspace.laundry_bag_cost) } : null}
-        mortgage={workspace.mortgage_amount && workspace.mortgage_due_day ? { amount: Number(workspace.mortgage_amount), day: workspace.mortgage_due_day } : null}
+        money={{ books, ws: workspace.id, cleaners: board.cleaners, tax: { name: workspace.tax_name, rate: money(workspace.tax_rate) }, pay: { rate: money(workspace.cleaner_rate), hours: { [id]: home.times.cleanHours } } }}
         warningDays={workspace.cleaner_warning_days}
         lists={lists.data!}
         codes={codes.data!}

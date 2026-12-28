@@ -26,6 +26,8 @@ export type PropertyDraft = {
   links: Record<Platform | "other", string>;
   ical: Record<Platform, string>;
   bins: BinRules & { council: string; calLink: string };
+  mortgage: string; // each month, or the rent
+  mortgageDay: string;
 };
 export type CleanerDraft = {
   id: string;
@@ -40,7 +42,6 @@ export type SetupDraft = {
   rate: string;
   deadline: string;
   laundry: { use: boolean; name: string; contact: string; cost: string };
-  money: { mortgage: string; due: string };
 };
 
 export const blankProperty = (id: string): PropertyDraft => ({
@@ -59,6 +60,8 @@ export const blankProperty = (id: string): PropertyDraft => ({
   links: { airbnb: "", booking: "", stayz: "", other: "" },
   ical: { airbnb: "", booking: "", stayz: "" },
   bins: { council: "", day: 4, weekly: ["general"], alt: ["recycle", "green"], altFirst: "recycle", altDate: "", calLink: "" },
+  mortgage: "",
+  mortgageDay: "",
 });
 export const blankCleaner = (id: string): CleanerDraft => ({ id, name: "", email: "", props: null });
 
@@ -69,7 +72,6 @@ export const blankDraft = (propertyId: string, cleanerId: string): SetupDraft =>
   rate: "",
   deadline: "14",
   laundry: { use: false, name: "", contact: "", cost: "" },
-  money: { mortgage: "", due: "" },
 });
 
 /** The demo's sample hosts, for trying the app out. */
@@ -82,7 +84,6 @@ export function sampleDraft(newId: () => string, today: string): SetupDraft {
     selfClean: false,
     rate: "45",
     laundry: { use: true, name: "Byron Linen Co.", contact: "orders@byronlinen.example", cost: "30" },
-    money: { mortgage: "", due: "11" },
     props: [
       {
         ...blankProperty(a), name: "Banksia House", town: "Byron Bay", beds: "5", sleeps: "10",
@@ -183,8 +184,11 @@ export function stepProblem(d: SetupDraft, step: number): string | null {
       const bad = PLATFORMS.find((pl) => badLink(p.ical[pl.key], true));
       if (bad) return `${p.name}: the ${bad.label} calendar link should start with https://`;
     }
-    if (badNumber(d.money.mortgage, 9999999)) return "Check the mortgage or rent amount.";
-    if (badNumber(d.money.due, 31, true, 1)) return "The due day should be between 1 and 31.";
+    for (const p of d.props) {
+      if (badNumber(p.mortgage, 9999999)) return `${p.name}: check the mortgage or rent amount.`;
+      if (badNumber(p.mortgageDay, 31, true, 1)) return `${p.name}: the due day should be between 1 and 31.`;
+      if (Number(p.mortgage) > 0 && !p.mortgageDay.trim()) return `${p.name}: add the day the mortgage or rent is due, like 15.`;
+    }
   }
   return null;
 }
@@ -210,8 +214,6 @@ export function toPayload(d: SetupDraft) {
     laundry_name: d.laundry.name.trim(),
     laundry_contact: d.laundry.contact.trim(),
     laundry_bag_cost: num(d.laundry.cost),
-    mortgage_amount: num(d.money.mortgage),
-    mortgage_due_day: num(d.money.due),
     properties: d.props.map((p) => ({
       id: p.id,
       name: p.name.trim(),
@@ -232,6 +234,8 @@ export function toPayload(d: SetupDraft) {
       ical_airbnb: tidyLink(p.ical.airbnb),
       ical_booking: tidyLink(p.ical.booking),
       ical_stayz: tidyLink(p.ical.stayz),
+      mortgage_amount: num(p.mortgage),
+      mortgage_due_day: num(p.mortgageDay),
       council: p.bins.council.trim(),
       collection_day: p.bins.day,
       weekly: p.bins.weekly,
@@ -264,8 +268,6 @@ export type WorkspaceRow = {
   laundry_name: string;
   laundry_contact: string;
   laundry_bag_cost: number | null;
-  mortgage_amount: number | null;
-  mortgage_due_day: number | null;
   setup_done_at: string | null;
   host_name: string;
   country: string;
@@ -295,6 +297,8 @@ export type PropertyRow = {
     ical_airbnb: string;
     ical_booking: string;
     ical_stayz: string;
+    mortgage_amount: number | null;
+    mortgage_due_day: number | null;
   }>;
   property_bins: One<{
     council: string;
@@ -334,6 +338,8 @@ export function rowToProperty(r: PropertyRow): PropertyDraft {
       entry: v.entry_notes,
       links: { airbnb: v.link_airbnb, booking: v.link_booking, stayz: v.link_stayz, other: v.link_other },
       ical: { airbnb: v.ical_airbnb, booking: v.ical_booking, stayz: v.ical_stayz },
+      mortgage: v.mortgage_amount == null ? "" : String(Number(v.mortgage_amount)),
+      mortgageDay: str(v.mortgage_due_day),
     }),
     ...(b && {
       bins: {
@@ -362,7 +368,6 @@ export function rowsToDraft(w: WorkspaceRow, props: PropertyRow[], cleaners: Cle
     rate: str(w.cleaner_rate),
     deadline: String(w.cleaner_warning_days),
     laundry: { use: w.laundry_used, name: w.laundry_name, contact: w.laundry_contact, cost: str(w.laundry_bag_cost) },
-    money: { mortgage: str(w.mortgage_amount), due: str(w.mortgage_due_day) },
   };
 }
 
@@ -375,7 +380,7 @@ export type Change =
   | { part: "dropCleaner"; id: string }
   | { part: "cleaning"; selfClean: boolean; rate: string; deadline: string }
   | { part: "laundry"; laundry: SetupDraft["laundry"] }
-  | { part: "money"; money: SetupDraft["money"] };
+  | { part: "mortgage"; homes: Pick<PropertyDraft, "id" | "mortgage" | "mortgageDay">[] };
 
 /** What's saved now with one change made, or null if the thing being changed has since been removed. */
 export function applyChange(d: SetupDraft, c: Change): SetupDraft | null {
@@ -403,8 +408,11 @@ export function applyChange(d: SetupDraft, c: Change): SetupDraft | null {
       return { ...d, selfClean: c.selfClean, rate: c.rate, deadline: c.deadline };
     case "laundry":
       return { ...d, laundry: c.laundry };
-    case "money":
-      return { ...d, money: c.money };
+    case "mortgage": {
+      const typed = new Map(c.homes.map(({ id, mortgage, mortgageDay }) => [id, { mortgage, mortgageDay }]));
+      if (c.homes.some((h) => !d.props.some((p) => p.id === h.id))) return null;
+      return { ...d, props: d.props.map((p) => ({ ...p, ...typed.get(p.id) })) };
+    }
     default:
       return null;
   }

@@ -29,7 +29,9 @@ test("cleaner, laundry, mortgage and pay changes touch only themselves", () => {
   const d = saved();
   assert.equal(applyChange(d, { part: "cleaner", cleaner: { ...d.cleaners[0], id: "gone" } }), null);
   assert.deepEqual(applyChange(d, { part: "dropCleaner", id: "x" }), { ...d, cleaners: [d.cleaners[1]] });
-  assert.deepEqual(applyChange(d, { part: "money", money: { mortgage: "900", due: "3" } }), { ...d, money: { mortgage: "900", due: "3" } });
+  const n = applyChange(d, { part: "mortgage", homes: [{ id: "b", name: "hacked", mortgage: "900", mortgageDay: "3" }] });
+  assert.deepEqual(n, { ...d, props: [d.props[0], { ...d.props[1], mortgage: "900", mortgageDay: "3" }] });
+  assert.equal(applyChange(d, { part: "mortgage", homes: [{ id: "gone", mortgage: "", mortgageDay: "" }] }), null);
   assert.deepEqual(applyChange(d, { part: "cleaning", selfClean: false, rate: "40", deadline: "7" }), { ...d, selfClean: false, rate: "40", deadline: "7" });
   assert.equal(applyChange(d, { part: "anything else" }), null);
 });

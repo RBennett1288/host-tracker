@@ -9,7 +9,7 @@ import { sampleDraft, toPayload } from "../lib/setup.ts";
 
 const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties",
-  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links", "upkeep_tasks", "upkeep_log", "extra_jobs"];
+  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links", "upkeep_tasks", "upkeep_log", "extra_jobs", "money_items", "mortgage_payments"];
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const opts = { auth: { persistSession: false } };
 
@@ -38,6 +38,8 @@ test("hosts are isolated from each other", { skip: !TEST_SECRET && "no local Sup
       ["stock_items", { name: "Soap" }],
       ["upkeep_tasks", { title: "Pest spray", every_months: 6, due_on: day(30) }],
       ["extra_jobs", { title: "Blind", logged_on: day(0) }],
+      ["money_items", { kind: "cost", what: "Chlorine", category: "Repairs", amount: 45, on_date: day(0) }],
+      ["mortgage_payments", { month: "2027-01-01", amount: 500, owed: 900, paid_on: day(0) }],
     ]) assert.ifError((await db.from(table).insert({ ...own, ...row })).error, table);
     const task = (await db.from("upkeep_tasks").select("id").single()).data.id;
     assert.ifError((await db.rpc("finish_upkeep", { task, done: day(0) })).error);

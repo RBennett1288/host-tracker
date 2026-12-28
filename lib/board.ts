@@ -65,6 +65,7 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
       times: { checkin: p.checkin_time, checkout: p.checkout_time, cleanHours: Number(p.clean_hours) },
       checkinText: formatTime(p.checkin_time),
       checkoutText: formatTime(p.checkout_time),
+      mortgage: mine?.mortgage_amount && mine.mortgage_due_day ? { amount: Number(mine.mortgage_amount), day: mine.mortgage_due_day } : null,
       cleanFee: mine?.clean_fee == null ? null : Number(mine.clean_fee),
       entry: mine?.entry_notes ?? "",
       links: [

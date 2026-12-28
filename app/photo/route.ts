@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/supabase";
 export async function GET(request: NextRequest) {
   const { supabase } = await requireUser();
   const path = request.nextUrl.searchParams.get("p") ?? "";
-  const bucket = request.nextUrl.searchParams.get("b") === "clean" ? "clean-photos" : "property-photos";
+  const bucket = { clean: "clean-photos", receipt: "receipts" }[request.nextUrl.searchParams.get("b") ?? ""] ?? "property-photos";
   const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 600);
   if (!data) return new NextResponse("Not found", { status: 404 });
   return NextResponse.redirect(data.signedUrl, { headers: { "cache-control": "private, max-age=300" } });

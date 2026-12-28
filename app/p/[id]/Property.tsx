@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { nextBinNight } from "@/lib/bins";
 import type { Home, Laundry, Person } from "@/lib/board";
 import { TABS, type Tab } from "@/lib/tabs";
+import type { MoneyProps } from "@/app/money/View";
 import type { CheckItem } from "@/app/jobs/types";
 import Bookings from "./Bookings";
 import Cleaning from "./Cleaning";
@@ -20,7 +21,7 @@ export type Props = {
   cleaners: Person[];
   bin: ReturnType<typeof nextBinNight>;
   laundry: { rows: Laundry[]; name: string; bagCost: number | null } | null;
-  mortgage: { amount: number; day: number } | null;
+  money: MoneyProps;
   warningDays: number;
   lists: ListItem[];
   codes: Code[];

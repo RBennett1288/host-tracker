@@ -4,6 +4,8 @@ import { loadBoard } from "@/lib/board";
 import { loadMessages } from "@/lib/outbox";
 import { claimDays, dueText, schedule } from "@/lib/upkeep";
 import { loadUpkeep } from "@/lib/upkeepData";
+import { mortgageMonths, nextMortgage } from "@/lib/money";
+import { loadPayments } from "@/lib/moneyData";
 import { greeting, moneyFormat } from "@/lib/region";
 import { reviewDaysLeft, toReview } from "@/lib/review";
 import { alertsFor, filled, liveStays, nextIn, paidInMonth, plural, stayingNow, whoText } from "@/lib/stays";
@@ -18,8 +20,9 @@ const DAYS = 7;
 export default async function Home() {
   const board = await loadBoard();
   const { region, workspace, me: name, homes, cleaners, today, minutes, syncDue } = board;
-  const [{ now: toSend }, upkeep] = await Promise.all([loadMessages(board), loadUpkeep(board.supabase, workspace.id, true)]);
-  const { wholeDollars } = moneyFormat(region);
+  const bills = homes.filter((h) => h.mortgage);
+  const [{ now: toSend }, upkeep, payments] = await Promise.all([loadMessages(board), loadUpkeep(board.supabase, workspace.id, true), bills.length ? loadPayments(board.supabase, workspace.id) : []]);
+  const { wholeDollars, dollars } = moneyFormat(region);
   const month = today.slice(0, 7), end = addDays(today, DAYS);
   const items: Item[] = [];
 
@@ -44,6 +47,10 @@ export default async function Home() {
   for (const j of upkeep.jobs) {
     const stay = homes.flatMap((h) => h.stays).find((s) => s.id === j.booking_id), left = claimDays(j, stay, today);
     if (left != null && left >= 0) items.push({ key: "j" + j.id, date: today, at: -1, title: `Claim from ${stay!.name}: ${j.title}`, sub: left ? `${plural(left, "day")} left to ask through Airbnb` : "Last day to ask through Airbnb", href: "/maintenance", warn: true });
+  }
+  for (const h of bills) {
+    const m = nextMortgage(mortgageMonths(h.mortgage!.amount, h.mortgage!.day, payments.filter((p) => p.property_id === h.id), today));
+    if (m.due < end) items.push({ key: "m" + h.id, date: m.due < today ? today : m.due, at: -1, title: `Mortgage${place(h.id)}: ${dollars(m.left)} to pay`, sub: `${m.due < today ? "Was due" : "Due"} ${niceDate(m.due)}${m.paid ? `, ${dollars(m.paid)} sent so far` : ""}`, href: "/money", warn: m.due < today });
   }
   const dueSoon = schedule(upkeep.tasks, today).soon;
   items.sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
@@ -89,6 +96,10 @@ export default async function Home() {
               <span className="pill">Open</span>
             </Link>
           )}
+          <Link href="/money?add=1" className="card msg-n">
+            <span><b>Add a cost</b><small>Take a photo of the receipt before you lose it</small></span>
+            <span className="pill">Add</span>
+          </Link>
           <Link href="/maintenance" className="card msg-n">
             <span><b>Maintenance</b><small>{[dueSoon.length ? `${plural(dueSoon.length, "job")} due in the next month` : upkeep.tasks.length ? "Nothing due in the next month" : "Set up jobs that come round", upkeep.jobs.length > 0 && `${plural(upkeep.jobs.length, "extra job")} open`].filter(Boolean).join(", ")}</small></span>
             <span className="pill">Open</span>

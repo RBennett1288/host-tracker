@@ -18,8 +18,11 @@ export async function changeSetup(change: Change, on: string): Promise<Result> {
   if (!next) return { error: "That's changed since you opened this page. Refresh and try again." };
   // A cleaner with everything blanked would otherwise be quietly dropped as an empty line.
   if (change.part === "cleaner" && !change.cleaner.name.trim()) return { error: "Type their name first." };
+  // A removed home takes its costs with it, so their receipt photos go too.
+  const gone = change.part === "dropHome" ? (await supabase.from("money_items").select("receipt_path").eq("property_id", change.id).not("receipt_path", "is", null)).data ?? [] : [];
   const problem = await storeSetup(supabase, workspace.id, next, [...properties, ...cleaners].map((x) => x.id));
   if (problem) return { error: problem.error };
+  if (gone.length) await supabase.storage.from("receipts").remove(gone.map((x) => x.receipt_path as string));
   revalidatePath("/", "layout");
   return {};
 }

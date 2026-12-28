@@ -1,15 +1,21 @@
 "use client";
 
-import { daysBetween, longMonth, niceDate, whenText } from "@/lib/dates";
-import { nextDue, payoutDate, payouts, type Stay } from "@/lib/stays";
+import { longMonth, niceDate } from "@/lib/dates";
+import { earns, payoutDate, payouts, type Stay } from "@/lib/stays";
 import { setPaid } from "./actions";
 import { useMoney } from "./Region";
 import { useSave } from "./useSave";
 
 /** Expected and paid payouts, for one home or all of them (then each line names its home). */
-export default function Payouts({ stays, today, places }: { stays: Stay[]; today: string; places?: Record<string, string> }) {
+export default function Payouts({ stays, today, places, mortgage = 0 }: { stays: Stay[]; today: string; places?: Record<string, string>; mortgage?: number }) {
   const { dollars } = useMoney();
   const { paid, months, paidTotal, expectedTotal } = payouts(stays, today);
+  const late = stays.filter((s) => earns(s) && !s.paidOn && payoutDate(s) < today.slice(0, 7)).reduce((n, s) => n + s.payout!, 0);
+  // Whether a month's guests cover the mortgage, counting payouts already in.
+  const covers = (month: string) => {
+    const all = stays.filter((s) => earns(s) && (s.paidOn ?? payoutDate(s)).startsWith(month)).reduce((n, s) => n + s.payout!, 0) + (month === today.slice(0, 7) ? late : 0);
+    return all >= mortgage ? <span className="chip good">Covers the mortgage</span> : <span className="chip short">{dollars(mortgage - all)} short of the mortgage</span>;
+  };
   return (
     <>
       <div className="card ap-total">
@@ -23,7 +29,7 @@ export default function Payouts({ stays, today, places }: { stays: Stay[]; today
         <div className="rows">
           {months.map(([month, list]) => (
             <details key={month} className="month" open={month === today.slice(0, 7) || undefined}>
-              <summary><span><strong>{longMonth(month)} {month.slice(0, 4)}</strong></span><b>{dollars(list.reduce((n, s) => n + s.payout!, 0))}</b></summary>
+              <summary><span><strong>{longMonth(month)} {month.slice(0, 4)}</strong>{mortgage > 0 && <><br />{covers(month)}</>}</span><b>{dollars(list.reduce((n, s) => n + s.payout!, 0))}</b></summary>
               {list.map((s) => <PayRow key={s.id} stay={s} today={today} place={places?.[s.propertyId]} />)}
             </details>
           ))}
@@ -55,17 +61,5 @@ function PayRow({ stay, today, place }: { stay: Stay; today: string; place?: str
       </label>
       {problem}
     </>
-  );
-}
-
-export function Mortgage({ amount, day, today }: { amount: number; day: number; today: string }) {
-  const { dollars } = useMoney();
-  const due = nextDue(day, today);
-  return (
-    <div className="card">
-      <div className="mn-top"><h3 style={{ margin: 0 }}>Mortgage</h3><span className="mn-days">{whenText(daysBetween(today, due))}</span></div>
-      <p style={{ margin: "6px 0 0" }}><b>{dollars(amount)}</b> due {niceDate(due)}</p>
-      <p className="muted" style={{ margin: "6px 0 0" }}>Logging payments and part payments arrives with the Money step.</p>
-    </div>
   );
 }

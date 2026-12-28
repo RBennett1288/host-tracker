@@ -6,19 +6,36 @@ import { CleaningFields, LaundryFields, MortgageFields } from "@/app/setup/Field
 import type { Change, CleanerDraft, SetupDraft } from "@/lib/setup";
 import { changeSetup } from "./actions";
 
-type HostPart = "cleaning" | "laundry" | "money";
-const FIELDS = { cleaning: CleaningFields, laundry: LaundryFields, money: MortgageFields };
+type HostPart = "cleaning" | "laundry";
+const FIELDS = { cleaning: CleaningFields, laundry: LaundryFields };
 
-/** One page of house rules: cleaner pay and warnings, laundry, or the mortgage. */
-export function HostRules({ part, initial, ws, symbol }: { part: HostPart; initial: Pick<SetupDraft, "selfClean" | "rate" | "deadline" | "laundry" | "money">; ws: string; symbol: string }) {
+/** One page of house rules: cleaner pay and warnings, or laundry. */
+export function HostRules({ part, initial, ws, symbol }: { part: HostPart; initial: Pick<SetupDraft, "selfClean" | "rate" | "deadline" | "laundry">; ws: string; symbol: string }) {
   const [d, setD] = useState(initial);
   const [saved, setSaved] = useState(false);
   const { busy, run, problem } = useSave();
   const Fields = FIELDS[part];
-  const change: Change = part === "cleaning" ? { part, selfClean: d.selfClean, rate: d.rate, deadline: d.deadline } : part === "laundry" ? { part, laundry: d.laundry } : { part, money: d.money };
+  const change: Change = part === "cleaning" ? { part, selfClean: d.selfClean, rate: d.rate, deadline: d.deadline } : { part, laundry: d.laundry };
   return (
     <form className="set-f" onSubmit={(e) => { e.preventDefault(); run(() => changeSetup(change, ws), () => setSaved(true)); }}>
       <div className="su-card"><Fields d={d} set={(x) => { setSaved(false); setD((o) => ({ ...o, ...x })); }} symbol={symbol} /></div>
+      {problem}
+      <button type="submit" className="go" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+      {saved && <p role="status" className="ok">Saved.</p>}
+    </form>
+  );
+}
+
+type Bill = { id: string; name: string; mortgage: string; mortgageDay: string };
+/** Each home's mortgage or rent, on one page with one Save. */
+export function Mortgages({ initial, ws, symbol }: { initial: Bill[]; ws: string; symbol: string }) {
+  const [list, setList] = useState(initial);
+  const [saved, setSaved] = useState(false);
+  const { busy, run, problem } = useSave();
+  return (
+    <form className="set-f" onSubmit={(e) => { e.preventDefault(); run(() => changeSetup({ part: "mortgage", homes: list }, ws), () => setSaved(true)); }}>
+      {list.map((h) => <div className="su-card" key={h.id}><h3>{h.name}</h3><MortgageFields p={h} symbol={symbol} set={(x) => { setSaved(false); setList((o) => o.map((y) => (y.id === h.id ? { ...y, ...x } : y))); }} /></div>)}
+      <p className="muted">Leave a home blank if you own it outright. Months you&apos;ve already paid in full stay paid.</p>
       {problem}
       <button type="submit" className="go" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
       {saved && <p role="status" className="ok">Saved.</p>}

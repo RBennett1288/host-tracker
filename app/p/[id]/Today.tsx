@@ -7,15 +7,19 @@ import { useMoney, useRegion } from "@/app/Region";
 import { useSave } from "@/app/useSave";
 import { BINS } from "@/lib/bins";
 import { daysBetween, niceDate, whenText } from "@/lib/dates";
-import { alertsFor, liveStays, nextClean, nextDue, nextIn, payoutDate, payouts, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import { alertsFor, liveStays, nextClean, nextIn, payoutDate, payouts, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import ItemForm from "@/app/money/ItemForm";
+import { dueIn } from "@/app/money/Mortgage";
+import { mortgageMonths, nextMortgage } from "@/lib/money";
 import type { TabProps } from "./Property";
 
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const span = (s: Stay) => `${niceDate(s.checkin)} → ${niceDate(s.checkout)} · ${plural(s.nights, "night")}${s.guests ? ` · ${plural(s.guests, "guest")}` : ""}`;
 
-export default function Today({ home, today, cleaners, bin, mortgage, lists, warningDays, go }: TabProps) {
+export default function Today({ home, today, cleaners, bin, money, lists, warningDays, go }: TabProps) {
   const { dollars } = useMoney(), { country } = useRegion();
   const [show, setShow] = useState<"" | "receipt" | "bins">("");
+  const [added, setAdded] = useState(false);
   const live = liveStays(home.stays);
   const next = nextIn(live, today), clean = nextClean(live, today), now = stayingNow(live, today);
   const fresh = home.stays.filter((s) => s.isNew && !s.hidden && s.checkout >= today).sort((a, b) => a.checkin.localeCompare(b.checkin));
@@ -27,7 +31,7 @@ export default function Today({ home, today, cleaners, bin, mortgage, lists, war
   const toArrive = (months.find(([m]) => m === today.slice(0, 7))?.[1] ?? []).reduce((n, s) => n + s.payout!, 0);
   const late = expected.filter((s) => daysBetween(payoutDate(s), today) > 5);
   const reminders = lists.filter((x) => x.kind === "reminder").length;
-  const due = mortgage && nextDue(mortgage.day, today);
+  const bill = home.mortgage && nextMortgage(mortgageMonths(home.mortgage.amount, home.mortgage.day, money.books.payments, today));
   const binDays = bin ? daysBetween(today, bin.night) : -1;
   const binNames = bin?.bins.map((k) => BINS[k].label.split(" ")[0].toLowerCase()).join(" + ");
 
@@ -49,7 +53,8 @@ export default function Today({ home, today, cleaners, bin, mortgage, lists, war
         <button type="button" className="qb" onClick={() => go("clean")}><span className="qb-i">🧽</span><b>Next clean</b><small>{clean ? (daysBetween(today, clean.checkout) < 0 ? "Not finished" : daysBetween(today, clean.checkout) <= 1 ? cap(whenText(daysBetween(today, clean.checkout))) : niceDate(clean.checkout)) : "None booked"}</small></button>
         <button type="button" className={`qb${show === "bins" ? " on" : ""}`} aria-expanded={show === "bins"} onClick={() => setShow(show === "bins" ? "" : "bins")}><span className="qb-i">🗑️</span><b>Bins</b><small>{bin ? `${binDays <= 1 ? cap(whenText(binDays)) : niceDate(bin.night)} · ${binNames}` : "Not set"}</small></button>
       </div>
-      {show === "receipt" && <div className="card ap-soon">📷 <b>Receipts are coming.</b> Snapping a receipt and saving it as a cost arrives with the Money step.</div>}
+      {show === "receipt" && <div className="card"><ItemForm homes={[home]} home={home.id} today={today} tax={money.tax} ws={money.ws} done={(ok) => { setShow(""); setAdded(ok); }} /></div>}
+      {added && show === "" && <p role="status" className="ok">Saved. You'll find it under Money.</p>}
       {show === "bins" && (binCard ?? <div className="card ap-soon">Set your bin day in Settings.</div>)}
 
       {fresh.map((s) => <NewStay key={s.id} stay={s} open={() => go("bookings", s.id)} />)}
@@ -95,9 +100,9 @@ export default function Today({ home, today, cleaners, bin, mortgage, lists, war
       <div className="tgrid">
         <button type="button" className="tstat ap-wide" onClick={() => go("money")}><span>Paid in this month</span><b style={{ color: "var(--good)" }}>{dollars(paidMonth)}</b><span>{toArrive ? `${dollars(toArrive)} still to arrive` : "Nothing outstanding"}</span></button>
       </div>
-      {(mortgage || reminders > 0) && (
+      {(bill || reminders > 0) && (
         <div className="card"><div className="rows">
-          {mortgage && due && <button type="button" className="row ap-row" onClick={() => go("money")}><span>Mortgage {dollars(mortgage.amount)}</span><span>due {niceDate(due).split(" ").slice(1).join(" ")} · {whenText(daysBetween(today, due))}</span></button>}
+          {bill && <button type="button" className="row ap-row" onClick={() => go("money")}><span>Mortgage {bill.paid ? `${dollars(bill.left)} to go` : dollars(bill.owed)}</span><span className={bill.due < today ? "ap-bad" : ""}>{dueIn(bill.due, today)}</span></button>}
           {reminders > 0 && <button type="button" className="row ap-row" onClick={() => go("house")}><span>Reminders</span><span>{reminders} to do</span></button>}
         </div></div>
       )}

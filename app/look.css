@@ -172,3 +172,15 @@ form>.rv-m{margin-bottom:14px}
 .parts{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}
 .parts button{flex:none;min-height:44px;padding:0 16px;border-radius:99px;background:#fff;color:var(--ink);border:1px solid var(--line)}.parts button.on{background:var(--teal,#0b5560);border-color:transparent;color:#fff}
 @media(max-width:400px){.parts{gap:4px}.parts button{padding:0 11px;font-size:14px}}
+/* Money */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mo-p{display:block;margin:0 0 10px}.mo-p select{width:auto;max-width:100%;min-height:44px;font-weight:600;background-color:#fff}
+.mo-s>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:16px}.mo-s b{white-space:nowrap}
+.mo-s .mo-l{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;font-weight:700}.mo-l b{font-size:24px;line-height:1;color:var(--good)}.mo-l.neg b{color:var(--bad)}.mo-s p{margin:6px 0 0}
+.mo-a{margin:0 0 18px}.mo-a+.ok{margin:-8px 0 18px}
+.mo-f .rcpt-shot{position:relative;margin:0 0 10px}.mo-f .rcpt-shot:focus-within{outline:2px solid var(--accent)}.mo-f .rcpt-shot input{position:absolute;opacity:0;width:1px;height:1px}.mo-f .ghost.small{margin:0 0 10px}
+.mo-m h3{margin:0}.mo-m h3 small{display:block;font-size:14px;font-weight:500;color:var(--muted)}.mo-m .mn-top .ap-link{white-space:nowrap}
+.mo-d{margin:8px 0}.mo-d .chip{margin-left:4px;white-space:nowrap}.mo-m .mn-owe div{background:var(--bg)}.mo-m form{margin-top:12px}.mo-m .row{display:flex;align-items:center;gap:10px}.mo-m .row span{flex:1}.cols .card+h2{margin-top:28px}.mo-m .month .chip{margin-left:4px}
+.mo-c{margin:10px 0}.mo-c .chip{background:var(--bg);color:var(--ink);font-weight:500}
+.mo-r{padding:12px 0;border-bottom:1px solid var(--line)}.mo-r:last-child{border:0}.mo-r>div{display:flex;justify-content:space-between;gap:12px}.mo-r strong{overflow-wrap:anywhere}.mo-r b{white-space:nowrap}.mo-r p{margin:2px 0 0}.mo-x{display:flex;gap:16px;font-size:14px}.mo-x a,.mo-x button{min-height:32px;display:inline-flex;align-items:center;font-weight:600}
+.mo-e{padding:14px 0}

@@ -9,7 +9,7 @@ import { rowsToDraft } from "@/lib/setup";
 import { siteUrl } from "@/lib/tell";
 import { loadWorkspace } from "@/lib/workspace";
 import Form from "../Form";
-import { CleanerRow, HostRules } from "../Parts";
+import { CleanerRow, HostRules, Mortgages } from "../Parts";
 import { EmailCheck, Managers } from "../Team";
 
 export const metadata: Metadata = { title: "Settings · Host Tracker" };
@@ -19,7 +19,7 @@ const PAGES = {
   cleaners: ["Cleaners", "Who they are and which homes they clean"],
   cleaning: ["Cleaner pay and warnings", undefined],
   laundry: ["Laundry", "Do you use a laundry service?"],
-  mortgage: ["Mortgage or rent", undefined],
+  mortgage: ["Mortgage or rent", "What you pay each month for each home"],
   managers: ["Managers", "People who help you run your homes"],
 } as const;
 
@@ -54,9 +54,11 @@ export default async function Page({ params }: { params: Promise<{ part: string 
     const [list, site] = await Promise.all([supabase.from("managers").select("id, name, email, user_id").eq("workspace_id", w.id).order("created_at"), siteUrl()]);
     if (list.error) throw new Error("Could not load managers: " + list.error.message);
     body = <Managers ws={w.id} host={w.host_name} link={`${site}/sign-in?manager=1`} list={list.data.map((m) => ({ id: m.id, name: m.name, email: m.email, joined: !!m.user_id }))} />;
+  } else if (part === "mortgage") {
+    body = <Mortgages ws={w.id} symbol={symbol} initial={draft.props.map(({ id, name, mortgage, mortgageDay }) => ({ id, name, mortgage, mortgageDay }))} />;
   } else {
-    const { selfClean, rate, deadline, laundry, money } = draft;
-    body = <HostRules part={part === "mortgage" ? "money" : (part as "cleaning" | "laundry")} initial={{ selfClean, rate, deadline, laundry, money }} ws={w.id} symbol={symbol} />;
+    const { selfClean, rate, deadline, laundry } = draft;
+    body = <HostRules part={part as "cleaning" | "laundry"} initial={{ selfClean, rate, deadline, laundry }} ws={w.id} symbol={symbol} />;
   }
   return (
     <Shell on="settings" region={{ country: w.country, currency: w.currency, zone: w.time_zone }} title={title} sub={sub}>

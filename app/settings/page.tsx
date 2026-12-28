@@ -4,6 +4,7 @@ import Shell from "@/app/Shell";
 import { signOut } from "@/app/sign-in/actions";
 import { switchHost } from "@/app/actions";
 import { COUNTRIES, moneyFormat } from "@/lib/region";
+import { one } from "@/lib/setup";
 import { loadWorkspace } from "@/lib/workspace";
 
 export const metadata: Metadata = { title: "Settings · Host Tracker" };
@@ -12,7 +13,8 @@ export default async function Page() {
   const { supabase, email, userId, all, workspace: w, isOwner, properties, cleaners } = await loadWorkspace();
   const [{ data: alsoCleans }, { data: invited }] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites")]);
   const ready = !!w.setup_done_at;
-  const { symbol } = moneyFormat(w);
+  const { symbol, wholeDollars } = moneyFormat(w);
+  const bills = properties.flatMap((p) => { const v = one(p.property_private); return v?.mortgage_amount ? [v] : []; });
   const row = (href: string, title: string, sub: string) => <Link key={href} className="row ap-row" href={href}><span><strong>{title}</strong><br /><span className="muted">{sub}</span></span><span className="muted">{href.startsWith("/settings") ? "Edit" : "Open"}</span></Link>;
   return (
     <Shell on="settings" region={{ country: w.country, currency: w.currency, zone: w.time_zone }} title="Settings" sub={isOwner ? `Signed in as ${email}` : `Signed in as ${email}, a manager for ${w.host_name || "this host"}`}>
@@ -45,7 +47,7 @@ export default async function Page() {
               <div className="card rows">
                 {row("/settings/cleaning", "Cleaner pay and warnings", `${w.cleaner_rate == null ? "Pay not set" : `${symbol}${Number(w.cleaner_rate)} an hour`}, warn me ${w.cleaner_warning_days} days before`)}
                 {row("/settings/laundry", "Laundry", w.laundry_used ? w.laundry_name || "Using a laundry service" : "We wash it ourselves")}
-                {row("/settings/mortgage", "Mortgage or rent", w.mortgage_amount == null ? "Not set" : `${symbol}${Number(w.mortgage_amount)}${w.mortgage_due_day ? `, due on day ${w.mortgage_due_day}` : ""}`)}
+                {row("/settings/mortgage", "Mortgage or rent", bills.length ? bills.map((v) => `${wholeDollars(Number(v.mortgage_amount))}, due on day ${v.mortgage_due_day}`).join("; ") : "Not set")}
               </div>
             </section>
             <section>

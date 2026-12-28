@@ -22,7 +22,7 @@ const link = { type: "text", inputMode: "url", autoCapitalize: "none", autoCorre
 const photoUrl = (path: string) => `/photo?p=${encodeURIComponent(path)}`;
 
 type HomeProps = { p: PropertyDraft; set: (x: Partial<PropertyDraft>) => void };
-type HostProps = { d: Pick<SetupDraft, "selfClean" | "rate" | "deadline" | "laundry" | "money">; set: (x: Partial<SetupDraft>) => void; symbol: string };
+type HostProps = { d: Pick<SetupDraft, "selfClean" | "rate" | "deadline" | "laundry">; set: (x: Partial<SetupDraft>) => void; symbol: string };
 
 export function HomeDetails({ p, set, symbol, onPhoto }: HomeProps & { symbol: string; onPhoto: (busy: boolean, error: string) => void }) {
   const [uploading, setUploading] = useState(false);
@@ -214,11 +214,11 @@ export function LaundryFields({ d, set, symbol }: HostProps) {
   );
 }
 
-export function MortgageFields({ d, set, symbol }: HostProps) {
+export function MortgageFields({ p, set, symbol }: { p: Pick<PropertyDraft, "mortgage" | "mortgageDay">; set: (x: { mortgage?: string; mortgageDay?: string }) => void; symbol: string }) {
   return (
-            <div className="su-g2">
-              <label className="su-f">Mortgage or rent ({symbol}){text(d.money.mortgage, (v) => set({ money: { ...d.money, mortgage: v } }), money)}</label>
-              <label className="su-f">Due day of the month{text(d.money.due, (v) => set({ money: { ...d.money, due: v } }), { ...count, min: 1, max: 31 })}</label>
-            </div>
+    <div className="su-g2">
+      <label className="su-f">Each month ({symbol}){text(p.mortgage, (v) => set({ mortgage: v }), { ...money, placeholder: "e.g. 2400" })}</label>
+      <label className="su-f">Due day of the month{text(p.mortgageDay, (v) => set({ mortgageDay: v }), { ...count, min: 1, max: 31, placeholder: "e.g. 11" })}</label>
+    </div>
   );
 }

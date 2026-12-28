@@ -10,7 +10,7 @@ import { saveSetup } from "./actions";
 import { CleaningFields, HomeBins, HomeCalendars, HomeDetails, HomeLinks, LaundryFields, MortgageFields } from "./Fields";
 
 const STEPS = ["Properties", "Bins", "Cleaners", "Laundry", "Bookings", "Finish"];
-const DRAFT_KEY = "ht-setup-draft-v1";
+const DRAFT_KEY = "ht-setup-draft-v2";
 
 type Props = { initial: SetupDraft; workspaceId: string; today: string; symbol: string };
 
@@ -191,8 +191,13 @@ export default function Setup({ initial, workspaceId, today, symbol }: Props) {
             ))}
           </div>
           <div className="su-card">
-            <h3>Money (optional)</h3>
-            <MortgageFields d={d} set={patch} symbol={symbol} />
+            <h3>Mortgage or rent (optional)</h3>
+            {d.props.map((p) => (
+              <div key={p.id}>
+                {d.props.length > 1 && <p className="su-l">{p.name}</p>}
+                <MortgageFields p={p} set={(x) => setProp(p.id, x)} symbol={symbol} />
+              </div>
+            ))}
           </div>
         </>
       )}
