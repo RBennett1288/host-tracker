@@ -105,7 +105,7 @@ function Feeds({ home }: { home: Home }) {
   const { busy, run, problem } = useSave();
   const { zone } = useRegion();
   const [note, setNote] = useState("");
-  if (!home.linked.length) return <p className="muted ap-feeds">Paste your Airbnb, Booking.com or Stayz calendar link in <a href="/setup">Setup</a> to bring bookings in by themselves.</p>;
+  if (!home.linked.length) return <p className="muted ap-feeds">Paste your Airbnb, Booking.com or Stayz calendar link in <a href={`/settings/home/${home.id}?tab=sites`}>Settings</a> to bring bookings in by themselves.</p>;
   return (
     <div className="ap-feeds">
       {home.linked.map((key) => {

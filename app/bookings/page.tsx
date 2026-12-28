@@ -79,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
           </div>
         </section>
       ))}
-      {!coming.length && <div className="card"><p className="muted" style={{ margin: 0 }}>No stays yet. Pick a home above to add one, or paste your calendar links in <Link href="/setup">Setup</Link>.</p></div>}
+      {!coming.length && <div className="card"><p className="muted" style={{ margin: 0 }}>No stays yet. Pick a home above to add one, or paste your calendar links in <Link href="/settings">Settings</Link>.</p></div>}
     </Shell>
   );
 }

@@ -19,7 +19,7 @@ export default async function Page() {
   const main = process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL;
   const base = main ? `https://${main}` : await siteUrl();
   return (
-    <Shell on="bookings" region={region} title="Calendar links" sub="Stop two sites booking the same dates">
+    <Shell on="calendars" region={region} title="Calendar links" sub="Stop two sites booking the same dates">
       <p><Link href="/bookings" className="ap-back">Back to bookings</Link></p>
       <div className="card cal-how">
         <p>Give each booking site its own link from here. When a stay comes in from one place, or you add one yourself, the other sites block those dates.</p>

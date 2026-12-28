@@ -61,7 +61,7 @@ ${host}`;
           <a className="on" href={`mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}>Email invite</a>
           <button type="button" onClick={() => navigator.clipboard.writeText(`${subject}\n\n${body}`).then(() => setCopied(true), () => prompt("Copy this invite", body))}>{copied ? "✓ Copied" : "Copy invite"}</button>
         </div>
-      ) : <p className="jwarn" style={{ margin: "6px 0 0" }}>Tick which properties they clean in Setup first.</p>}
+      ) : <p className="jwarn" style={{ margin: "6px 0 0" }}>Tick which properties they clean in Settings first.</p>}
     </div>
   );
 }

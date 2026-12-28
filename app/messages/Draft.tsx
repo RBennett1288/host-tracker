@@ -18,7 +18,7 @@ export default function Draft({ body, stay, place, host, children }: { body: str
           Still to fill in: {missing.map((m) => m.key).join(", ")}.{" "}
           {missing.some((m) => m.info) && <a href={`#guests-${place.id}`}>Save it once for {place.name}</a>}
           {missing.some((m) => m.info) && missing.some((m) => !m.info) && " · "}
-          {missing.some((m) => !m.info) && <a href="/settings">Add your name</a>}
+          {missing.some((m) => !m.info) && <a href="/settings/you">Add your name</a>}
           {", or type over the part in [brackets]."}
         </p>
       )}

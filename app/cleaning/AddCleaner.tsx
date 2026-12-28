@@ -4,8 +4,8 @@ import { useState } from "react";
 import { addCleaner } from "@/app/actions";
 import { useSave } from "@/app/useSave";
 
-/** Adds one cleaner without going through Setup. Their invite then shows above this. */
-export default function AddCleaner({ homes, ws }: { homes: { id: string; name: string }[]; ws: string }) {
+/** Adds one cleaner ; `invite` says where to find their invite button. */
+export default function AddCleaner({ homes, ws, invite = "above" }: { invite?: string; homes: { id: string; name: string }[]; ws: string }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(""), [email, setEmail] = useState("");
   const [off, setOff] = useState<string[]>([]); // homes they don't clean
@@ -14,7 +14,7 @@ export default function AddCleaner({ homes, ws }: { homes: { id: string; name: s
   if (!open) {
     return (
       <div className="add-c">
-        {added && <p role="status" className="ok">{added} is added. Now send their invite above.</p>}
+        {added && <p role="status" className="ok">{added} is added. Now send their invite {invite}.</p>}
         <button type="button" className="soft" onClick={() => { setAdded(""); setOpen(true); }}>Add a cleaner</button>
       </div>
     );

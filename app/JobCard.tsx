@@ -57,7 +57,7 @@ export function JobCard({ home, stay, next, cleaners, selfClean, rate }: {
         <div className="jchips">
           {(selfClean || who.host) && chip("me", stay.hostLabel, who.host, null, () => pick({ ...who, host: !who.host }))}
           {options(stay, home.team, cleaners).map((c) => chip(c.id, c.name, who.cleaner === c.id, stay.free[c.id], () => pick({ ...who, cleaner: who.cleaner === c.id ? null : c.id })))}
-          {!selfClean && !home.team.length && <span className="muted">Add a cleaner in Setup to give out this job.</span>}
+          {!selfClean && !home.team.length && <span className="muted">Add a cleaner in Settings to give out this job.</span>}
         </div>
       )}
       <MailNote stay={stay} who={who.cleaner} cleaners={cleaners} />

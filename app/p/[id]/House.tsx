@@ -24,12 +24,12 @@ export default function House({ home, lists, codes }: TabProps) {
             <label className="f" style={{ marginTop: 14 }}>Link to copy<input type="text" readOnly value={l.url} onFocus={(e) => e.target.select()} /></label>
           </div>
         ))}
-        {!home.links.length && <div className="card"><p className="muted" style={{ margin: 0 }}>Add your listing links in <a href="/setup">Setup</a> to open and share them from here.</p></div>}
+        {!home.links.length && <div className="card"><p className="muted" style={{ margin: 0 }}>Add your listing links in <a href={`/settings/home/${home.id}?tab=sites`}>Settings</a> to open and share them from here.</p></div>}
       </section>
 
       <section>
-        <h2>Maintenance</h2>
-        <div className="card rows"><a className="row ap-row" href={`/maintenance?home=${home.id}`}><span><strong>Regular jobs and repairs</strong><br /><span className="muted">What&apos;s due next, and costs to claim from guests</span></span><span className="muted">Open</span></a></div>
+        <h2>Settings and maintenance</h2>
+        <div className="card rows"><a className="row ap-row" href={`/settings/home/${home.id}`}><span><strong>Home settings</strong><br /><span className="muted">Times, photo, booking sites, bins and cleaners</span></span><span className="muted">Edit</span></a><a className="row ap-row" href={`/maintenance?home=${home.id}`}><span><strong>Regular jobs and repairs</strong><br /><span className="muted">What&apos;s due next, and costs to claim from guests</span></span><span className="muted">Open</span></a></div>
       </section>
 
       <section>

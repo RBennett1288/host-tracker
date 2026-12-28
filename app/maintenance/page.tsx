@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
   const job = (j: (typeof open)[number]) => <JobRow key={j.id} job={j} guests={guests} places={places} today={today} ws={w.id} host={w.host_name} />;
 
   return (
-    <Shell on="today" region={region} title="Maintenance" sub={soon.length ? `${plural(soon.length, "job")} due in the next month` : "Nothing due in the next month"}>
+    <Shell on="maintenance" region={region} title="Maintenance" sub={soon.length ? `${plural(soon.length, "job")} due in the next month` : "Nothing due in the next month"}>
       <Nav homes={places} on={one?.id} base="/maintenance?home=" />
       <div className="cols">
         <div>

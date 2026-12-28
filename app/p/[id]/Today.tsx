@@ -50,7 +50,7 @@ export default function Today({ home, today, cleaners, bin, mortgage, lists, war
         <button type="button" className={`qb${show === "bins" ? " on" : ""}`} aria-expanded={show === "bins"} onClick={() => setShow(show === "bins" ? "" : "bins")}><span className="qb-i">🗑️</span><b>Bins</b><small>{bin ? `${binDays <= 1 ? cap(whenText(binDays)) : niceDate(bin.night)} · ${binNames}` : "Not set"}</small></button>
       </div>
       {show === "receipt" && <div className="card ap-soon">📷 <b>Receipts are coming.</b> Snapping a receipt and saving it as a cost arrives with the Money step.</div>}
-      {show === "bins" && (binCard ?? <div className="card ap-soon">Set your bin day in Setup.</div>)}
+      {show === "bins" && (binCard ?? <div className="card ap-soon">Set your bin day in Settings.</div>)}
 
       {fresh.map((s) => <NewStay key={s.id} stay={s} open={() => go("bookings", s.id)} />)}
       {show !== "bins" && bin && binDays <= 1 && binCard}
