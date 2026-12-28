@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Books, Item, JobMoney, LaundryMoney, Payment } from "./money";
+import type { Books, InvoiceMoney, Item, JobMoney, LaundryMoney, Payment } from "./money";
 
 type Page = PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
 /** The database hands over 1,000 rows at a time, and a total missing some would be wrong. */
@@ -26,16 +26,18 @@ export async function loadBooks(supabase: SupabaseClient, ws: string, home?: str
     const q = supabase.from(table).select(columns).eq("workspace_id", ws);
     return (home ? q.eq("property_id", home) : q).order("id").range(a, b);
   });
-  const [items, payments, jobs, laundry] = await Promise.all([
+  const [items, payments, jobs, laundry, invoices] = await Promise.all([
     get("money_items", "id, property_id, clean_id, kind, what, category, amount, tax, on_date, receipt_path"),
     loadPayments(supabase, ws),
     get("extra_jobs", "id, property_id, title, done_on, cost, claim, claim_got, claim_on"),
     get("laundry", "id, property_id, label, bags, sent_on, cost"),
+    every((a, b) => supabase.from("cleaner_invoices").select("id, amount, clean_ids, paid_on, returned_at").eq("workspace_id", ws).order("id").range(a, b)),
   ]);
   return {
     items: items.map((x) => num(x, "amount", "tax")) as unknown as Item[],
     payments: payments.filter((p) => !home || p.property_id === home),
     jobs: jobs.map((x) => num(x, "cost", "claim_got")) as unknown as JobMoney[],
     laundry: laundry.map((x) => num(x, "cost")) as unknown as LaundryMoney[],
+    invoices: invoices.map((x) => num(x, "amount")) as unknown as InvoiceMoney[],
   };
 }

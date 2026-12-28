@@ -4,13 +4,13 @@ const DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** Today in a time zone, wherever the server happens to be. */
-export function todayIn(zone: string): string {
+export function todayIn(zone: string, at = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: zone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(at);
 }
 
 /** Whole days since 1 Jan 1970 (a Thursday). */

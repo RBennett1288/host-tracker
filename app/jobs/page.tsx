@@ -36,6 +36,7 @@ export default async function Page() {
 
       {names.length > 0 ? (
         <>
+          <div className="card rows"><Link href="/jobs/pay" className="row ap-row"><strong>Pay and invoices</strong><span className="muted">Open</span></Link></div>
           <div className="pf-sec">
             <h3>Your jobs ({booked.length})</h3>
             {booked.map((j) => <JobRow key={j.id} job={j} showHost={showHost} />)}

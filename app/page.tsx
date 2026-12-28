@@ -62,6 +62,7 @@ export default async function Home() {
   // Offered while someone's new here, until they've used it.
   const fresh = !!workspace.setup_done_at && Date.now() - Date.parse(workspace.setup_done_at) < 30 * 864e5
     && !(await board.supabase.from("bookings").select("id").eq("workspace_id", workspace.id).not("imported_at", "is", null).limit(1)).data?.length;
+  const { count: toPay } = await board.supabase.from("cleaner_invoices").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).is("paid_on", null).is("returned_at", null);
   const paid = allHomes.reduce((n, h) => n + paidInMonth(h.stays, month), 0);
 
   return (
@@ -99,6 +100,12 @@ export default async function Home() {
           {toSend.length > 0 && (
             <Link href="/messages" className="card msg-n">
               <span><b>{plural(toSend.length, "message")} to send</b><small>{toSend.slice(0, 2).map((m) => `${m.template.title} for ${m.stay.name}`).join(", ")}{toSend.length > 2 && `, and ${toSend.length - 2} more`}</small></span>
+              <span className="pill">Open</span>
+            </Link>
+          )}
+          {!!toPay && (
+            <Link href="/cleaning/pay" className="card msg-n">
+              <span><b>{plural(toPay, "invoice")} to pay</b><small>From your cleaners</small></span>
               <span className="pill">Open</span>
             </Link>
           )}

@@ -101,13 +101,15 @@ function Entry({ line: l, place, homes, today, tax, ws }: { line: Line; place: s
 function ToPay({ stays, books, pay, cleaners, homes, today, tax, ws }: { stays: Stay[]; books: Books; pay: Rate; cleaners: Place[]; homes: Place[]; today: string; tax: Tax; ws: string }) {
   const [on, setOn] = useState("");
   const { dollars } = useMoney();
-  const due = cleansToPay(stays, books.items, today);
-  if (!due.length) return null;
+  const due = cleansToPay(stays, books.items, today, books.invoices);
+  const waiting = (books.invoices ?? []).filter((x) => !x.paid_on && !x.returned_at);
+  if (!due.length && !waiting.length) return null;
   const home = (id: string) => homes.find((h) => h.id === id)?.name ?? "";
   return (
     <div className="card">
       <h3>Cleaners to pay</h3>
-      <p className="muted">Finished cleans you haven&apos;t marked as paid. Marking one adds it to your costs.</p>
+      {waiting.length > 0 && <Link href="/cleaning/pay" className="row ap-row"><span><strong>{waiting.length} invoice{waiting.length === 1 ? "" : "s"} to pay</strong><br /><span className="muted">{dollars(total(waiting.map((x) => x.amount)))}</span></span><span className="muted">Open</span></Link>}
+      {due.length > 0 && <p className="muted">Finished cleans you haven&apos;t marked as paid, or had an invoice for. Marking one adds it to your costs.</p>}
       <div className="rows">{due.map((s) => {
         const who = cleaners.find((c) => c.id === s.cleanerId)?.name ?? "Your cleaner", hours = pay.hours[s.propertyId], guess = pay.rate ? total([pay.rate * hours]) : 0;
         if (on === s.cleanId) return <div key={s.id} className="mo-e"><ItemForm homes={homes} home={s.propertyId} start={{ clean: s.cleanId, home: s.propertyId, what: `${who}, clean on ${niceDate(s.checkout)}`, category: "Cleaning", amount: guess ? String(guess) : "" }} today={today} tax={tax} ws={ws} done={() => setOn("")} /></div>;

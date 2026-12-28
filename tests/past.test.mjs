@@ -100,3 +100,16 @@ test("compared with what's already here", () => {
   assert.match(plan([row({ checkin: "2026-12-27", checkout: "2026-12-29" })], []).left[0].why, /Not finished/);
   assert.equal(plan([row({ checkin: "2026-12-27", checkout: "2026-12-29" })], [old({ checkin: "2026-12-27", checkout: "2026-12-29" })]).fill.length, 1);
 });
+
+// The headings and layout of a real Airbnb earnings report (December 2026), with made-up stays.
+test("Airbnb's own earnings report", () => {
+  const { headings, rows } = splitTable(readCsv([
+    "\uFEFFDate,Arriving by date,Type,Confirmation code,Booking date,Start date,End date,Nights,Guest,Listing,Details,Reference code,Currency,Amount,Paid out,Service fee,Fast pay fee,Cleaning fee,Gross earnings,Airbnb remitted tax,Earnings year",
+    '11/12/2026,11/19/2026,Payout,,,,,,,,"Transfer to A Host, Savings 0000 (AUD)",X1,AUD,,1200.50,,,,,,',
+    "11/12/2026,,Reservation,HMAAAAAAA1,10/13/2026,11/11/2026,11/14/2026,3,Ann Example,Beach House,,,AUD,1200.50,,249.50,,150.00,1450.00,0.00,2026",
+    "11/08/2026,,Reservation,HMAAAAAAA2,10/25/2026,11/06/2026,11/08/2026,2,Bo Example,Beach House,,,AUD,700.00,,143.80,,150.00,843.80,0.00,2026",
+  ].join("\n"))), cols = guessColumns(headings), { order } = dateOrder(rows, cols, "dmy");
+  assert.equal(order, "mdy");
+  assert.deepEqual(readStays(rows, cols, { order, site: "airbnb", currency: "AUD" }).stays.map((s) => [s.ref, s.checkin, s.checkout, s.payout, s.paidOn]),
+    [["HMAAAAAAA2", "2026-11-06", "2026-11-08", 700, "2026-11-08"], ["HMAAAAAAA1", "2026-11-11", "2026-11-14", 1200.5, "2026-11-12"]]);
+});

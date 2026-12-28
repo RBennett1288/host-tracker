@@ -14,7 +14,8 @@ export type Item = {
 export type Payment = { id: string; property_id: string; month: string; amount: number; owed: number; paid_on: string };
 export type JobMoney = Pick<Job, "id" | "property_id" | "title" | "done_on" | "cost" | "claim" | "claim_got" | "claim_on">;
 export type LaundryMoney = { id: string; property_id: string; label: string; bags: number; sent_on: string; cost: number | null };
-export type Books = { items: Item[]; payments: Payment[]; jobs: JobMoney[]; laundry: LaundryMoney[] };
+export type InvoiceMoney = { id: string; amount: number; clean_ids: string[]; paid_on: string | null; returned_at: string | null };
+export type Books = { items: Item[]; payments: Payment[]; jobs: JobMoney[]; laundry: LaundryMoney[]; invoices?: InvoiceMoney[] };
 
 /** Adds up without the stray fractions computers leave behind. */
 export const total = (list: number[]) => list.reduce((n, x) => n + Math.round(x * 100), 0) / 100;
@@ -115,8 +116,9 @@ export const nextMortgage = (months: MortgageMonth[]) => months.find((m) => m.le
 
 export type Rate = { rate: number | null; hours: Record<string, number> };
 /** Finished cleans from the last two months that a cleaner hasn't been marked as paid for. */
-export function cleansToPay(stays: Stay[], items: Item[], today: string) {
-  const paid = new Set(items.map((x) => x.clean_id));
+export function cleansToPay(stays: Stay[], items: Item[], today: string, invoices: InvoiceMoney[] = []) {
+  // One on an invoice is paid through the invoice.
+  const paid = new Set([...items.map((x) => x.clean_id), ...invoices.flatMap((x) => x.clean_ids)]);
   return stays.filter((s) => s.cleanId && s.cleaned && !s.cancelled && !s.hidden && s.cleanerId && !paid.has(s.cleanId) && daysBetween(s.checkout, today) <= 60)
     .sort((a, b) => a.checkout.localeCompare(b.checkout));
 }

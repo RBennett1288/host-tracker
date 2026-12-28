@@ -16,8 +16,9 @@ import LateReport from "./LateReport";
 export const metadata: Metadata = { title: "Cleaning · Host Tracker" };
 
 export default async function Page() {
-  const [{ region, workspace, isOwner, homes, cleaners, team, laundry, today }, h] = await Promise.all([loadBoard(), headers()]);
+  const [{ supabase, region, workspace, isOwner, homes, cleaners, team, laundry, today }, h] = await Promise.all([loadBoard(), headers()]);
   const inviteLink = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}/sign-in?cleaner=1`;
+  const { count: toPay } = await supabase.from("cleaner_invoices").select("id", { count: "exact", head: true }).eq("workspace_id", workspace.id).is("paid_on", null).is("returned_at", null);
   const reach = Math.max(21, workspace.cleaner_warning_days);
   const jobs = homes.flatMap((home) => {
     const live = liveStays(home.stays);
@@ -40,6 +41,7 @@ export default async function Page() {
         <div>
           <Invites owner={isOwner} ws={workspace.id} hostName={workspace.host_name} team={team} homes={homes} link={inviteLink} />
           <AddCleaner ws={workspace.id} homes={homes.map((h) => ({ id: h.id, name: h.name }))} />
+          <div className="card rows"><Link href="/cleaning/pay" className="row ap-row"><span><strong>Pay cleaners</strong><br /><span className="muted">Payment details and invoices</span></span><span className={toPay ? "py-t" : "muted"}>{toPay ? `${toPay} to pay` : "Open"}</span></Link></div>
           <h2>From your cleaners</h2>
           {late.map(({ stay, place }) => <LateReport key={stay.id} id={stay.id} date={stay.checkout} place={place} who={cleaners.find((c) => c.id === stay.cleanerId)?.name ?? "Your cleaner"} />)}
           {reports.map(({ r, place }) => <CloseoutCard key={r.clean_id} report={r} place={place} />)}
