@@ -278,6 +278,7 @@ export type WorkspaceRow = {
 };
 export type PropertyRow = {
   id: string;
+  hidden: boolean;
   name: string;
   town: string;
   bedrooms: number | null;

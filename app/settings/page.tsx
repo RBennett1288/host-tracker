@@ -15,7 +15,8 @@ export default async function Page() {
   const [{ data: alsoCleans }, { data: invited }] = await Promise.all([supabase.rpc("is_cleaner"), supabase.rpc("manager_invites")]);
   const ready = !!w.setup_done_at;
   const { symbol, wholeDollars } = moneyFormat(w);
-  const bills = properties.flatMap((p) => { const v = one(p.property_private); return v?.mortgage_amount ? [v] : []; });
+  const showing = properties.filter((p) => !p.hidden), hidden = properties.filter((p) => p.hidden);
+  const bills = showing.flatMap((p) => { const v = one(p.property_private); return v?.mortgage_amount ? [v] : []; });
   const row = (href: string, title: string, sub: string) => <Link key={href} className="row ap-row" href={href}><span><strong>{title}</strong><br /><span className="muted">{sub}</span></span><span className="muted">{href.startsWith("/settings") ? "Edit" : "Open"}</span></Link>;
   return (
     <Shell on="settings" region={{ country: w.country, currency: w.currency, zone: w.time_zone }} title="Settings" sub={isOwner ? `Signed in as ${email}` : `Signed in as ${email}, a manager for ${w.host_name || "this host"}`}>
@@ -27,9 +28,10 @@ export default async function Page() {
             <section>
               <h2>Your homes</h2>
               <div className="card rows">
-                {properties.map((p) => row(`/settings/home/${p.id}`, p.name, "Details, photo, booking sites, bins and cleaners"))}
+                {showing.map((p) => row(`/settings/home/${p.id}`, p.name, "Details, photo, booking sites, bins and cleaners"))}
                 <Link href="/settings/home/new" className="row ap-row"><strong>+ Add a home</strong></Link>
               </div>
+              {hidden.length > 0 && <><h3 className="set-h">Hidden homes</h3><div className="card rows">{hidden.map((p) => row(`/settings/home/${p.id}`, p.name, "Off your everyday pages. Open to bring it back."))}</div></>}
             </section>
           )}
           <section>

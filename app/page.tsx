@@ -19,9 +19,11 @@ const DAYS = 7;
 
 export default async function Home() {
   const board = await loadBoard();
-  const { region, workspace, me: name, homes, cleaners, today, minutes, syncDue } = board;
+  const { region, workspace, me: name, homes, allHomes, cleaners, today, minutes, syncDue } = board;
   const bills = homes.filter((h) => h.mortgage);
   const [{ now: toSend }, upkeep, payments] = await Promise.all([loadMessages(board), loadUpkeep(board.supabase, workspace.id, true), bills.length ? loadPayments(board.supabase, workspace.id) : []]);
+  upkeep.tasks = upkeep.tasks.filter((t) => homes.some((h) => h.id === t.property_id));
+  upkeep.jobs = upkeep.jobs.filter((j) => homes.some((h) => h.id === j.property_id));
   const { wholeDollars, dollars } = moneyFormat(region);
   const month = today.slice(0, 7), end = addDays(today, DAYS);
   const items: Item[] = [];
@@ -56,7 +58,7 @@ export default async function Home() {
   items.sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
   const when = (i: Item) => (i.date === today ? (i.at < 0 ? "Today" : fromMinutes(i.at)) : niceDate(i.date).split(" ").slice(0, daysBetween(today, i.date) < DAYS ? 1 : 3).join(" "));
   const reviews = homes.flatMap((home) => toReview(home.stays, today).map((stay) => ({ stay, home: home.name })));
-  const paid = homes.reduce((n, h) => n + paidInMonth(h.stays, month), 0);
+  const paid = allHomes.reduce((n, h) => n + paidInMonth(h.stays, month), 0);
 
   return (
     <Shell on="today" region={region} hero={<Hero tall photo={homes.find((h) => h.photo)?.photo} title={`${greeting(minutes)}${name ? `, ${name}` : ""}`} sub={`${longDate(today)}, ${plural(homes.length, "home")}`} />}>

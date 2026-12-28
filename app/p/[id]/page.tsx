@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import AutoSync from "@/app/AutoSync";
 import { Hero } from "@/app/Coast";
@@ -17,7 +18,7 @@ export default async function Page({ params, searchParams }: {
   const { tab, open } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const board = await loadBoard(id);
-  const home = board.homes.find((h) => h.id === id);
+  const home = board.allHomes.find((h) => h.id === id);
   if (!home) notFound();
   const { supabase, workspace, today } = board, listing = home.links[0];
 
@@ -38,6 +39,7 @@ export default async function Page({ params, searchParams }: {
       </Hero>
     }>
       <Nav homes={board.homes} on={id} base="/p/" />
+      {home.hidden && <div className="card hide-h"><b>This home is hidden.</b> <Link href={`/settings/home/${id}`} className="ap-link">Bring it back in Settings</Link></div>}
       <AutoSync due={board.syncDue} first={!home.stays.length} />
       <Property
         key={id}

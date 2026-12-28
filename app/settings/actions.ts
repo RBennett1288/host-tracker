@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { Result } from "@/app/actions";
 import { applyChange, rowsToDraft, type Change } from "@/lib/setup";
 import { storeSetup } from "@/lib/storeSetup";
+import { tellCleaners } from "@/lib/tell";
 import { loadWorkspace, myWorkspaces, rememberWorkspace } from "@/lib/workspace";
 
 /** Changes one part of the setup. Everything else is re-read first, so it stays as it is. */
@@ -21,6 +22,22 @@ export async function changeSetup(change: Change, on: string): Promise<Result> {
   if (change.part === "cleaner" && !change.cleaner.name.trim()) return { error: "Type their name first." };
   const problem = await storeSetup(supabase, workspace.id, next, [...properties, ...cleaners].map((x) => x.id));
   if (problem) return { error: problem.error };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Hides a home from the everyday pages and from cleaners, or brings it back. */
+export async function hideHome(id: string, hide: boolean, on: string): Promise<Result> {
+  const { supabase, workspace, properties } = await loadWorkspace();
+  if (on !== workspace.id) return { error: "You've since switched to another host's homes. Refresh this page first." };
+  if (!properties.some((p) => p.id === id)) return { error: "That home isn't here any more. Refresh the page." };
+  if (hide === true && !properties.some((p) => p.id !== id && !p.hidden)) return { error: "This is the only home showing, so it can't be hidden." };
+  const { data, error } = await supabase.from("properties").update({ hidden: hide === true }).eq("id", id).eq("workspace_id", workspace.id).select("id");
+  if (error || !data.length) {
+    console.error("hideHome failed", error?.code, error?.message ?? "no row");
+    return { error: "That didn't save. Check your connection and try again." };
+  }
+  await tellCleaners(supabase, workspace.id);
   revalidatePath("/", "layout");
   return {};
 }

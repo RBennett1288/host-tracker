@@ -53,12 +53,13 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
   const feeds = (f.data as FeedRow[]).map((x) => ({ ...x, broken: !!x.error && (!x.ok_at || Date.parse(x.ok_at) < Date.now() - 3 * 36e5) }));
   const stock = s.data as StockItem[];
 
-  const homes = properties.map((p) => {
+  const allHomes = properties.map((p) => {
     const mine = one(p.property_private);
     const linked = PLATFORMS.filter(({ key }) => mine?.[`ical_${key}`]).map((x) => x.key);
     return {
       id: p.id,
       name: p.name,
+      hidden: p.hidden,
       town: p.town,
       facts: [p.bedrooms && `${p.bedrooms} bedroom${p.bedrooms === 1 ? "" : "s"}`, p.sleeps && `sleeps ${p.sleeps}`].filter(Boolean).join(" · "),
       photo: p.photo_path ? `/photo?p=${encodeURIComponent(p.photo_path)}` : "",
@@ -81,16 +82,19 @@ export async function loadBoard(propertyId?: string, everything = !!propertyId) 
     };
   });
 
+  // A hidden home is left off everything but Money, its own page and Settings.
+  const homes = allHomes.filter((h) => !h.hidden);
+
   // Never checked, or the hourly timer has missed a turn: check now, while they're looking.
   const late = Date.now() - 90 * 60_000;
-  const syncDue = homes.some((h) => (!propertyId || h.id === propertyId) && h.linked.some((key) => {
+  const syncDue = allHomes.some((h) => (!propertyId || h.id === propertyId) && h.linked.some((key) => {
     const at = h.feeds.find((x) => x.platform === key)?.checked_at;
     return !at || Date.parse(at) < late;
   }));
 
   return {
     region: { country: workspace.country, currency: workspace.currency, zone: workspace.time_zone },
-    supabase, email, workspace, me, isOwner, properties, homes, today, minutes: minutesIn(workspace.time_zone), syncDue,
+    supabase, email, workspace, me, isOwner, properties, homes, allHomes, today, minutes: minutesIn(workspace.time_zone), syncDue,
     cleaners: cleaners.map((c) => ({ id: c.id, name: c.name })),
     team: cleaners.map((c) => ({ id: c.id, name: c.name, email: c.email, joined: !!c.user_id, homes: c.cleaner_properties.map((x) => x.property_id) })),
     laundry: (l.data as Laundry[]).map((x) => ({ ...x, cost: x.cost == null ? null : Number(x.cost) })),

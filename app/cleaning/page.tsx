@@ -23,7 +23,7 @@ export default async function Page() {
     return live.filter((s) => s.checkout >= today && daysBetween(today, s.checkout) < reach).map((stay) => ({ home, stay, next: nextAfter(live, stay) }));
   }).sort((a, b) => a.stay.checkout.localeCompare(b.stay.checkout));
   const open = jobs.filter((j) => noCleaner(j.stay)).length;
-  const out = laundry.filter((x) => x.status !== "back").sort((a, b) => a.due_on.localeCompare(b.due_on));
+  const out = laundry.filter((x) => x.status !== "back" && homes.some((y) => y.id === x.property_id)).sort((a, b) => a.due_on.localeCompare(b.due_on));
   const reports = homes.flatMap((home) => home.reports.map((r) => ({ r, place: home.name })));
 
   return (

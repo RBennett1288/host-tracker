@@ -144,6 +144,9 @@ test("maintenance in the database", { skip: !TEST_SECRET && "no local Supabase" 
     await passed(8);
     assert.equal(await take(), null, "8 days off");
     await passed(7);
+    await ok(admin.from("properties").update({ hidden: true }).eq("workspace_id", a.ws));
+    assert.equal(await take(), null, "not for a hidden home");
+    await ok(admin.from("properties").update({ hidden: false }).eq("workspace_id", a.ws));
     const m = await take();
     assert.deepEqual([m.email, m.tasks.length, m.tasks[0].title, m.tasks[0].due], [a.email, 1, "Pest spray", addDays(today, 7)]);
     assert.equal(await take(), null, "being sent already");

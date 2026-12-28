@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
   const start = from && { home: from.propertyId, guest: from.id, title: report?.damage_text.replace(/\s+/g, " ").slice(0, 120) ?? "", claim: !!report };
 
   const one = homes.find((h) => h.id === want.home);
-  const mine = <T extends { property_id: string }>(list: T[]) => (one ? list.filter((x) => x.property_id === one.id) : list);
+  const mine = <T extends { property_id: string }>(list: T[]) => list.filter((x) => (one ? x.property_id === one.id : homes.some((h) => h.id === x.property_id)));
   const { soon, later } = schedule(mine(all.tasks), today);
   const jobs = mine(all.jobs), open = jobs.filter(isOpen), closed = jobs.filter((j) => !isOpen(j));
   const used = new Set(jobs.map((j) => j.booking_id));

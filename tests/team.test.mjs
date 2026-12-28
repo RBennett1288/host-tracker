@@ -166,6 +166,32 @@ test("team", { skip: !TEST_SECRET && "no local Supabase" }, async (t) => {
     assert.deepEqual(await flush(), ["off Jess"]);
   });
 
+  await t.test("hiding a home takes it from cleaners and calls off their cleans, and showing it puts all back", async () => {
+    const b = await book(1, 3), over = await book(-2, 0), free = await book(16, 18);
+    await give(b.clean, kTia); await give(over.clean, kTia);
+    await flush();
+    await ok(owner.db.from("cleans").update({ done_at: new Date().toISOString() }).eq("id", over.clean).select());
+    const jobs = async () => (await ok(tia.db.rpc("cleaner_home"))).jobs.map((j) => j.id);
+    const hide = (hidden, who = boss) => ok(who.db.from("properties").update({ hidden }).eq("id", one).select());
+    assert.ok((await jobs()).includes(b.clean) && (await jobs()).includes(free.clean));
+    assert.equal((await hide(true, stranger)).length + (await hide(true, tia)).length, 0, "not theirs to hide");
+    assert.equal((await hide(true)).length, 1);
+    assert.deepEqual(await jobs(), []);
+    assert.equal(await ok(tia.db.rpc("job_sheet", { clean: b.clean })), null);
+    assert.equal(await ok(tia.db.rpc("set_availability", { clean: free.clean, is_free: true })), false);
+    const off = await take();
+    assert.deepEqual(off.map((m) => [m.kind, m.clean_id]), [["off", b.clean]], "the finished one isn't called off");
+    await sent(off[0]);
+    await ok(owner.db.rpc("save_setup", { payload }));
+    assert.equal((await ok(owner.db.from("properties").select("hidden").eq("id", one).single())).hidden, true, "saving settings doesn't bring it back");
+    assert.equal((await ok(owner.db.from("cleans").select("cleaner_id").eq("id", b.clean).single())).cleaner_id, kTia, "still theirs");
+    await hide(false);
+    assert.ok((await jobs()).includes(b.clean));
+    assert.deepEqual(await flush(), ["new Tia"]);
+    for (const x of [b, over, free]) await ok(owner.db.from("bookings").delete().eq("id", x.id));
+    await flush();
+  });
+
   await t.test("a failing email is tried again, but not for ever", async () => {
     const b = await book(14, 16);
     await give(b.clean, kTia);
