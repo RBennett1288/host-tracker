@@ -5,7 +5,6 @@ import { useDropDown } from "./useDropDown";
 
 const PAGES = [
   { key: "maintenance", href: "/maintenance", label: "Maintenance" },
-  { key: "guides", href: "/guides", label: "Guest guide" },
   { key: "reports", href: "/reports", label: "Reports" },
   { key: "calendars", href: "/calendars", label: "Calendar links" },
   { key: "settings", href: "/settings", label: "Settings" },

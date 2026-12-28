@@ -33,7 +33,7 @@ form.home-out button[type=submit]{background:none;color:var(--muted)}
 .page-h{margin:6px 0 20px}.page-h h1{margin:0}.page-h p{margin:4px 0 0;color:var(--muted)}
 .brand{font-weight:700;font-size:20px;color:var(--deep);text-decoration:none}
 .menu{position:fixed;inset:auto 0 0;z-index:30;display:flex;justify-content:space-around;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
-.menu a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;padding:5px 0;color:var(--muted);font-size:12px;font-weight:600;text-decoration:none}
+.menu a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:48px;padding:5px 0;color:var(--muted);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
 .menu a.on{color:var(--coral)}.menu svg{width:23px;height:23px}
 .top .brand{display:none}
 @media(min-width:860px){
@@ -138,7 +138,7 @@ section+.go{margin-top:20px}
 .msg-add{margin:12px 0 6px}
 .su-f textarea{font-weight:500}
 .rv[id]{scroll-margin-top:16px}
-@media(max-width:480px){.menu>a,.more summary{font-size:11px}}
+@media(max-width:480px){.menu>a,.more summary{font-size:11px}}@media(max-width:340px){.menu>a,.more summary{font-size:10px}}
 .add-c{margin-bottom:28px}.add-c .ok{margin:0 0 10px}.add-h{border:0;padding:0;margin:0 0 6px}.add-h legend{font-weight:600;font-size:14px;padding:0}.add-h .rv-m{margin-top:10px}
 /* calendar links going out */
 .cal-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}.cal-grid .card{margin:0}
