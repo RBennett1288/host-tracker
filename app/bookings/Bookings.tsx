@@ -11,12 +11,11 @@ import type { Home, Person } from "@/lib/board";
 import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, stamp, toMinutes, weekday, weekdayLetter, whenText } from "@/lib/dates";
 import { cleanWindow, FEED_LABEL, liveStays, nextAfter, noCleaner, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
 import { CancelForm, Kept, PutBack } from "./Cancel";
-import type { TabProps } from "./Property";
 
 const DAYS = 28, W = 46;
 const FILTERS = [["all", "All"], ["week", "This week"], ["dog", "🐕 Dog"], ["same", "Same-day changeover"], ["nobody", "No one cleaning"]] as const;
 
-export default function Bookings({ home, today, minutes, cleaners, opened }: Pick<TabProps, "home" | "today" | "minutes" | "cleaners"> & { opened: string }) {
+export default function Bookings({ home, today, minutes, cleaners, opened }: { home: Home; today: string; minutes: number; cleaners: Person[]; opened: string }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
   const [jump, setJump] = useState({ id: opened, n: 0 });
   useEffect(() => { if (opened) setJump((j) => ({ id: opened, n: j.n + 1 })); }, [opened]);

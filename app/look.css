@@ -288,7 +288,6 @@ button,summary{-webkit-user-select:none;user-select:none;touch-action:manipulati
 .cx{background:var(--bg);border-radius:14px;padding:14px;margin:12px 0 0;color:var(--ink)}.cx p{margin:8px 0;font-size:14px}.cx .su-f{margin:10px 0 4px}.cx .rv-b{margin-top:12px;flex-wrap:wrap}
 .cx-k{margin:12px 0 0;font-size:15px}.cx-t{grid-column:1/-1}.cx-t .cx-k{margin:6px 0 0}
 .cx-r{display:grid;grid-template-columns:1fr 1fr auto;gap:0 10px;align-items:end}.cx-r .ghost{margin:0 0 12px}.cx-c{margin:16px 0}.cx-l{margin:0 0 12px;padding-left:20px;line-height:1.7}
-#house{scroll-margin-top:16px}
 /* clean report builder */
 .rb-r{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.rb-r>span{flex:1;min-width:0;overflow-wrap:anywhere}.rb-r small{display:block;color:var(--muted)}
 .rb-a{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin-top:14px}.rb-a .su-f{flex:1;min-width:0;margin:0}.rb-a .ap-err{width:100%}.rb-r+.go,.rb-q{margin-top:14px}.rb-i{margin-top:16px}.rb-i p{margin:0 0 8px}

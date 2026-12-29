@@ -71,7 +71,7 @@ export default function View({ books, stays, homes, today, tax, ws, pay, cleaner
       {many && <>
         <h2>By home</h2>
         <div className="card rows">
-          {homes.map((h) => { const own = lines.filter((l) => l.home === h.id), x = sums(own); return h.hidden && !own.length ? null : <Link key={h.id} href={`/p/${h.id}?tab=money`} className="row ap-row"><span><strong>{h.name}</strong>{h.hidden && <span className="muted"> (hidden)</span>}<br /><span className="muted">{dollars(x.income)} in, {dollars(total([x.costs, x.mortgage]))} out</span></span><b>{dollars(x.left)}</b></Link>; })}
+          {homes.map((h) => { const own = lines.filter((l) => l.home === h.id), x = sums(own); return h.hidden && !own.length ? null : <Link key={h.id} href={`/money?home=${h.id}`} className="row ap-row"><span><strong>{h.name}</strong>{h.hidden && <span className="muted"> (hidden)</span>}<br /><span className="muted">{dollars(x.income)} in, {dollars(total([x.costs, x.mortgage]))} out</span></span><b>{dollars(x.left)}</b></Link>; })}
           {lines.some((l) => !l.home) && <div className="row ap-row"><span><strong>Shared by all homes</strong></span><b>{dollars(sums(lines.filter((l) => !l.home)).left)}</b></div>}
         </div>
         <p className="muted">What&apos;s left over for {label[period] === "All time" ? "all time" : label[period].replace("This", "this").replace("Last", "last")}.</p>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 /** Switches between homes. Hidden when there's only one. */
-export default function Nav({ homes, on, base }: { homes: { id: string; name: string }[]; on?: string; base: "/p/" | "/bookings?home=" | "/maintenance?home=" | "/guides?home=" | "/cleaning/guide/" | "/cleaning/report/" }) {
+export default function Nav({ homes, on, base }: { homes: { id: string; name: string }[]; on?: string; base: "/house?home=" | "/bookings?home=" | "/maintenance?home=" | "/guides?home=" | "/cleaning/guide/" | "/cleaning/report/" }) {
   if (homes.length < 2) return null;
   return (
     <nav className="pswitch" aria-label="Homes">

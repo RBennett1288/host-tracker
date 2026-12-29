@@ -5,34 +5,22 @@ import { useState } from "react";
 import { addCode, addListItem, addStock, changeListItem, clearBought, removeRow, setStock, type ListKind } from "@/app/actions";
 import { useRegion } from "@/app/Region";
 import { useSave } from "@/app/useSave";
-import type { StockItem } from "@/lib/board";
+import type { Home, StockItem } from "@/lib/board";
 import { dateOf, niceDate } from "@/lib/dates";
-import type { ListItem, TabProps } from "./Property";
+import { plural } from "@/lib/stays";
 
-export default function House({ home, lists, codes }: TabProps) {
+export type ListItem = { id: string; kind: "reminder" | "buy" | "wish"; body: string; done_at: string | null; created_at: string };
+export type Code = { id: string; label: string; code: string; note: string };
+
+/** A home's reminders, shopping, keys and listing links. */
+export default function House({ home, lists, codes }: { home: Home; lists: ListItem[]; codes: Code[] }) {
+  const { country } = useRegion(), low = home.stock.filter((x) => x.have <= x.low);
   const of = (kind: ListKind) => lists.filter((x) => x.kind === kind);
   const buy = of("buy"), wish = of("wish"), reminders = of("reminder");
   const save = useSave();
   return (
-    <>
-      <section>
-        <h2>Your listing</h2>
-        {home.links.map((l) => (
-          <div className="card" key={l.label}>
-            <p style={{ margin: "0 0 10px", fontWeight: 700, fontSize: 17 }}>{l.label === "Booking" ? "Your booking page" : `${l.label} listing`}</p>
-            <a className="btnlink" href={l.url} target="_blank" rel="noopener noreferrer">Open the listing</a>
-            <a className="btnlink ghostlink" href={`https://wa.me/?text=${encodeURIComponent(`Here's ${home.name}: ${l.url}`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
-            <label className="f" style={{ marginTop: 14 }}>Link to copy<input type="text" readOnly value={l.url} onFocus={(e) => e.target.select()} /></label>
-          </div>
-        ))}
-        {!home.links.length && <div className="card"><p className="muted" style={{ margin: 0 }}>Add your listing links in <a href={`/settings/home/${home.id}?tab=sites`}>Settings</a> to open and share them from here.</p></div>}
-      </section>
-
-      <section>
-        <h2>Settings and maintenance</h2>
-        <div className="card rows"><a className="row ap-row" href={`/settings/home/${home.id}`}><span><strong>Home settings</strong><br /><span className="muted">Times, photo, booking sites, bins and cleaners</span></span><span className="muted">Edit</span></a><a className="row ap-row" href={`/maintenance?home=${home.id}`}><span><strong>Regular jobs and repairs</strong><br /><span className="muted">What&apos;s due next, and costs to claim from guests</span></span><span className="muted">Open</span></a></div>
-      </section>
-
+    <div className="cols">
+      <div>
       <section>
         <h2>Reminders</h2>
         <div className="card"><AddLine propertyId={home.id} kind="reminder" placeholder="e.g. take the office key back Sunday" button="Add reminder" long /></div>
@@ -41,25 +29,6 @@ export default function House({ home, lists, codes }: TabProps) {
           {!reminders.length && <p className="muted" style={{ margin: 0 }}>All done. No reminders.</p>}
         </div></div>
       </section>
-
-      <section>
-        <h2>Keys and codes</h2>
-        <div className="card">
-          <div className="rows">
-            {home.entry && <div className="row"><span><strong>Getting in</strong><br /><span className="muted" style={{ whiteSpace: "pre-wrap" }}>{home.entry}</span></span></div>}
-            {codes.map((c) => (
-              <div className="row" key={c.id}>
-                <span style={{ flex: 1 }}><strong>{c.label}</strong>{c.note && <><br /><span className="muted">{c.note}</span></>}</span>
-                {c.code && <span className="code">{c.code}</span>}
-                <Remove table="access_codes" id={c.id} name={c.label} />
-              </div>
-            ))}
-            {!codes.length && !home.entry && <p className="muted" style={{ margin: 0 }}>Nothing saved yet.</p>}
-          </div>
-          <AddCode propertyId={home.id} />
-        </div>
-      </section>
-
       <section>
         <h2>Things to buy</h2>
         <div className="card">
@@ -78,9 +47,23 @@ export default function House({ home, lists, codes }: TabProps) {
           <AddLine propertyId={home.id} kind="wish" placeholder="e.g. robot lawnmower" button="Add" />
         </details>
       </section>
-
-      <section>
+      <section id="restock">
         <h2>Restock</h2>
+        {low.length > 0 && (
+          <details className="card restock">
+            <summary><span>Items to restock</span><b>{plural(low.length, "item")}</b></summary>
+            {country === "AU" && <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>Tap <b>Coles</b> to find that item on Coles and add it to your cart.</p>}
+            <div className="rows">
+              {low.map((x) => (
+                <div className="row" key={x.id}>
+                  <span>{x.name}<br /><small style={{ color: "var(--bad)", fontWeight: 600 }}>{x.have ? `Low · ${x.have} left` : "Out"}</small></span>
+                  {country === "AU" && <a className="coles" target="_blank" rel="noopener noreferrer" href={`https://www.coles.com.au/search/products?q=${encodeURIComponent(x.name)}`}>Coles ›</a>}
+                </div>
+              ))}
+            </div>
+            <div className="restock-acts"><CopyList names={low.map((x) => x.name)} /></div>
+          </details>
+        )}
         <div className="card">
           <p className="muted" style={{ margin: "0 0 6px" }}>Things the house always runs through. Tap − or + to update what&apos;s in the cupboard. Anything running low shows on Today.</p>
           <div className="rows stk">
@@ -89,7 +72,39 @@ export default function House({ home, lists, codes }: TabProps) {
           <AddStock propertyId={home.id} />
         </div>
       </section>
-    </>
+      </div>
+      <div>
+      <section>
+        <h2>Keys and codes</h2>
+        <div className="card">
+          <div className="rows">
+            {home.entry && <div className="row"><span><strong>Getting in</strong><br /><span className="muted" style={{ whiteSpace: "pre-wrap" }}>{home.entry}</span></span></div>}
+            {codes.map((c) => (
+              <div className="row" key={c.id}>
+                <span style={{ flex: 1 }}><strong>{c.label}</strong>{c.note && <><br /><span className="muted">{c.note}</span></>}</span>
+                {c.code && <span className="code">{c.code}</span>}
+                <Remove table="access_codes" id={c.id} name={c.label} />
+              </div>
+            ))}
+            {!codes.length && !home.entry && <p className="muted" style={{ margin: 0 }}>Nothing saved yet.</p>}
+          </div>
+          <AddCode propertyId={home.id} />
+        </div>
+      </section>
+      <section>
+        <h2>Your listing</h2>
+        {home.links.map((l) => (
+          <div className="card" key={l.label}>
+            <p style={{ margin: "0 0 10px", fontWeight: 700, fontSize: 17 }}>{l.label === "Booking" ? "Your booking page" : `${l.label} listing`}</p>
+            <a className="btnlink" href={l.url} target="_blank" rel="noopener noreferrer">Open the listing</a>
+            <a className="btnlink ghostlink" href={`https://wa.me/?text=${encodeURIComponent(`Here's ${home.name}: ${l.url}`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+            <label className="f" style={{ marginTop: 14 }}>Link to copy<input type="text" readOnly value={l.url} onFocus={(e) => e.target.select()} /></label>
+          </div>
+        ))}
+        {!home.links.length && <div className="card"><p className="muted" style={{ margin: 0 }}>Add your listing links in <a href={`/settings/home/${home.id}?tab=sites`}>Settings</a> to open and share them from here.</p></div>}
+      </section>
+      </div>
+    </div>
   );
 }
 
@@ -200,5 +215,20 @@ function AddStock({ propertyId }: { propertyId: string }) {
       </form>
       {problem}
     </details>
+  );
+}
+
+function CopyList({ names }: { names: string[] }) {
+  const [label, setLabel] = useState("Copy shopping list");
+  return (
+    <button type="button" className="ghost small" onClick={async () => {
+      try {
+        await navigator.clipboard.writeText("Shopping list:\n" + names.map((n) => "• " + n).join("\n"));
+        setLabel("✓ Copied");
+      } catch {
+        setLabel("Couldn't copy");
+      }
+      setTimeout(() => setLabel("Copy shopping list"), 2000);
+    }}>{label}</button>
   );
 }

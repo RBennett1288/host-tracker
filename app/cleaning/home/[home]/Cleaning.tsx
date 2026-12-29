@@ -11,9 +11,17 @@ import { useSave } from "@/app/useSave";
 import { BINS } from "@/lib/bins";
 import { daysBetween, niceDate, whenText } from "@/lib/dates";
 import { cleanWindow, liveStays, nextAfter, nextClean, plural, whoText } from "@/lib/stays";
-import type { TabProps } from "./Property";
+import type { nextBinNight } from "@/lib/bins";
+import type { Home, Laundry, Person } from "@/lib/board";
+import type { CheckItem } from "@/app/jobs/types";
 
-export default function Cleaning({ home, today, cleaners, bin, laundry, items, ticks, go }: TabProps) {
+type Props = {
+  home: Home; today: string; cleaners: Person[]; bin: ReturnType<typeof nextBinNight>;
+  laundry: { rows: Laundry[]; name: string; bagCost: number | null } | null;
+  items: CheckItem[]; ticks: { clean_id: string; item_id: string }[];
+};
+
+export default function Cleaning({ home, today, cleaners, bin, laundry, items, ticks }: Props) {
   const { busy, run, problem } = useSave();
   const live = liveStays(home.stays);
   const stay = nextClean(live, today);
@@ -53,10 +61,10 @@ export default function Cleaning({ home, today, cleaners, bin, laundry, items, t
           <h2>Coming up</h2>
           <div className="card"><div className="rows">
             {later.map((s) => (
-              <button type="button" key={s.id} className="row ap-row" onClick={() => go("bookings", s.id)}>
+              <Link key={s.id} className="row ap-row" href={`/bookings?home=${home.id}&open=${s.id}`}>
                 <span><strong>{niceDate(s.checkout)}</strong><br /><span className="muted">after {s.name}</span></span>
                 <span className={whoText(s, cleaners) ? "" : "ap-bad"}>{whoText(s, cleaners) || "No one yet"}</span>
-              </button>
+              </Link>
             ))}
           </div></div>
         </section>

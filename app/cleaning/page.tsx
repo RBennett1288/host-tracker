@@ -68,7 +68,7 @@ export default async function Page() {
           <section>
             <h2>Laundry and checklists</h2>
             <p className="muted lead">Tick off a clean you&apos;ve done, book laundry out, or change the checklist.</p>
-            <div className="card rows">{homes.map((home) => <Link key={home.id} className="row ap-row" href={`/p/${home.id}?tab=clean`}><strong>{home.name}</strong><span className="muted">Open</span></Link>)}</div>
+            <div className="card rows">{homes.map((home) => <Link key={home.id} className="row ap-row" href={`/cleaning/home/${home.id}`}><strong>{home.name}</strong><span className="muted">Open</span></Link>)}</div>
           </section>
         </div>
       </div>

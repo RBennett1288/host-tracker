@@ -49,7 +49,7 @@ export default function Builder({ ws, home, host, form, questions, rooms, stock 
           <section>
             <h2>Restock list</h2>
             <div className="card">
-              <p className="muted" style={{ marginTop: 0 }}>What they can tick as running low. It&apos;s the same list as Restock on <Link className="ap-link" href={`/p/${home.id}#house`}>your home&apos;s page</Link>.</p>
+              <p className="muted" style={{ marginTop: 0 }}>What they can tick as running low. It&apos;s the same list as Restock in <Link className="ap-link" href={`/house?home=${home.id}#restock`}>Lists and keys</Link>.</p>
               {stock.map((s) => <Item key={s.id} name={s.name} remove={() => removeRow("stock_items", s.id)} warning={`Remove ${s.name}? It comes off your Restock list too.`} />)}
               <AddOne label="Add an item" button="Add" placeholder="e.g. paper towel" max={80} add={(name) => addStock(home.id, name, "", "0", "1")} />
             </div>

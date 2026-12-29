@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useDropDown } from "./useDropDown";
 
 const PAGES = [
+  { key: "house", href: "/house", label: "Lists and keys" },
   { key: "maintenance", href: "/maintenance", label: "Maintenance" },
   { key: "reports", href: "/reports", label: "Reports" },
   { key: "calendars", href: "/calendars", label: "Calendar links" },

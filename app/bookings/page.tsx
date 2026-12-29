@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import AutoSync from "@/app/AutoSync";
 import Nav from "@/app/Nav";
-import Bookings from "@/app/p/[id]/Bookings";
 import Shell from "@/app/Shell";
 import Site, { SiteKey } from "@/app/Site";
 import { loadBoard } from "@/lib/board";
 import { addDays, dayOfMonth, daysBetween, longMonth, monthName, monthSpan, niceDate, weekdayLetter } from "@/lib/dates";
 import { liveStays, noCleaner, plural } from "@/lib/stays";
+import Bookings from "./Bookings";
 
 export const metadata: Metadata = { title: "Bookings · Host Tracker" };
 const DAYS = 21, W = 44;
