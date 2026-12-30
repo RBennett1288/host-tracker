@@ -210,3 +210,13 @@ test("the key only fills blanks on that host's own stays", { skip: !TEST_SECRET 
   assert.ok((await anon.rpc("mail_fill", { key: made, items: [] })).error);
   assert.ok((await a.db.schema("private").from("mail_keys").select("*")).error);
 });
+
+test("Gmail only counts as working once it has been heard from", async () => {
+  const { gmailState } = await import("../lib/gmailStatus.ts");
+  const now = Date.parse("2027-01-10T12:00:00Z"), ago = (h) => new Date(now - h * 36e5).toISOString();
+  assert.equal(gmailState(null, now), "off");
+  assert.equal(gmailState({ created_at: ago(1), seen_at: null }, now), "waiting");
+  assert.equal(gmailState({ created_at: ago(60), seen_at: null }, now), "never");
+  assert.equal(gmailState({ created_at: ago(60), seen_at: ago(1) }, now), "working");
+  assert.equal(gmailState({ created_at: ago(60), seen_at: ago(30) }, now), "stopped");
+});

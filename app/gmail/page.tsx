@@ -3,6 +3,7 @@ import Link from "next/link";
 import { stamp } from "@/lib/dates";
 import { loadWorkspace } from "@/lib/workspace";
 import { connectUrl } from "@/lib/gmailScript";
+import { gmailState, type MailRow } from "@/lib/gmailStatus";
 import Connect, { Disconnect } from "./Connect";
 import Steps from "./Steps";
 
@@ -10,12 +11,10 @@ export const metadata: Metadata = { title: "Guest names · Host Tracker" };
 
 export default async function Page() {
   const { supabase, workspace } = await loadWorkspace();
-  const { data, error } = await supabase.rpc("mail_status", { ws: workspace.id }).maybeSingle<{ created_at: string; seen_at: string | null }>();
+  const { data, error } = await supabase.rpc("mail_status", { ws: workspace.id }).maybeSingle<MailRow>();
   const zone = workspace.time_zone;
   if (error) throw new Error("mail_status: " + error.message);
-  const seen = data?.seen_at ? new Date(data.seen_at) : null;
-  const late = seen && Date.now() - seen.getTime() > 26 * 36e5;
-  const when = seen && stamp(data!.seen_at!, zone);
+  const state = gmailState(data), when = data?.seen_at && stamp(data.seen_at, zone);
   const url = connectUrl(process.env.GMAIL_CONNECT_URL);
   return (
     <main className="wrap">
@@ -25,9 +24,10 @@ export default async function Page() {
       <Connect url={url} ws={workspace.id} host={workspace.host_name ?? ""} again={!!data} />
       <div className="su-card">
         <h3>Status</h3>
-        {when && !late ? <p className="su-p">✓ Working. Last checked in {when}.</p>
-          : when ? <p className="ap-err">Nothing has come from your Gmail since {when}. Connect it again {url ? "above" : "below"}.</p>
-          : <p className="muted su-p">{data ? "✓ Connected. Names start filling in within a few minutes, or an hour at most. Refresh this page to check." : "Not connected yet."}</p>}
+        {state === "working" ? <p className="su-p">✓ Working. Last checked in {when}.</p>
+          : state === "stopped" ? <p className="ap-err">Nothing has come from your Gmail since {when}. Connect it again {url ? "above" : "below"}.</p>
+          : state === "never" ? <p className="ap-err">Not working yet. The set-up was started, but nothing has ever come from your Gmail, so new bookings aren&apos;t getting names or payouts. Do the steps {url ? "above" : "below"} again, right to the end.</p>
+          : <p className="muted su-p">{state === "waiting" ? "Waiting to hear from your Gmail for the first time. It can take up to an hour. Refresh this page to check." : "Not connected yet."}</p>}
         {data && <Disconnect ws={workspace.id} />}
       </div>
       <div className="su-card">

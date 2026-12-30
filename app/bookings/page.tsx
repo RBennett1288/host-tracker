@@ -8,6 +8,7 @@ import { loadBoard } from "@/lib/board";
 import { addDays, dayOfMonth, daysBetween, longMonth, monthName, monthSpan, niceDate, weekdayLetter } from "@/lib/dates";
 import { liveStays, noCleaner, plural } from "@/lib/stays";
 import Bookings from "./Bookings";
+import GmailNote from "./GmailNote";
 
 export const metadata: Metadata = { title: "Bookings · Host Tracker" };
 const DAYS = 21, W = 44;
@@ -25,6 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
       <Shell on="bookings" region={region} title="Bookings" sub={homes.length > 1 && !home.hidden ? undefined : home.name}>
         <Nav homes={homes} on={home.id} base="/bookings?home=" />
         <AutoSync due={syncDue} first={!home.stays.length} />
+        <GmailNote supabase={board.supabase} workspace={board.workspace} />
         <Bookings key={home.id} home={home} today={today} minutes={board.minutes} cleaners={board.cleaners} opened={open ?? ""} />
       </Shell>
     );
@@ -39,6 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
     <Shell on="bookings" region={region} title="Bookings" sub={`${plural(homes.length, "home")}, ${plural(coming.length, "stay")} coming up`}>
       <Nav homes={homes} base="/bookings?home=" />
       <AutoSync due={syncDue} first={homes.every((h) => !h.stays.length)} />
+      <GmailNote supabase={board.supabase} workspace={board.workspace} />
       <h2>Calendar<span className="ap-side">{monthSpan(today, days[DAYS - 1])}</span></h2>
       <div className="pf-cal" tabIndex={0} aria-label="Calendar, scrolls sideways">
         <div className="pf-cal-in">
