@@ -206,6 +206,9 @@ function StayCard({ stay, next, home, cleaners, today, past, said }: {
           <WhoPick stay={stay} team={home.team} cleaners={cleaners} />
         </div>
       )}
+      {!past && stay.source === "booking" && !stay.typedName && !stay.cancelled && (
+        <p className="muted" style={{ fontSize: 14 }}>Booking.com only tells us which nights are taken, so guests back to back, or dates you closed, can look like one long stay. <button type="button" className="ap-link" onClick={() => setEditing(true)}>Fix the dates</button></p>
+      )}
       {stay.notes && <div className="bk-notes">{stay.notes}</div>}
       {stay.cancelled && <Kept stay={stay} home={home} today={today} />}
       {cancelling && <CancelForm stay={stay} home={home} today={today} close={() => setCancelling(false)} said={said} />}
@@ -256,11 +259,12 @@ function BookingFields({ home, stay, done, cancel }: { home: Home; stay?: Stay; 
   const { busy, run, problem } = useSave();
   const set = (part: Partial<BookingForm>) => setF({ ...f, ...part });
   const { symbol } = useMoney();
-  const imported = !!stay && stay.source !== "manual";
+  const imported = !!stay && stay.source !== "manual", nights = stay?.source === "booking";
   return (
     <form className="grid2" onSubmit={(e) => { e.preventDefault(); run(() => saveBooking(f), done); }}>
       <label className="f full">Guest name<input type="text" required={!imported} maxLength={120} value={f.name} onChange={(e) => set({ name: e.target.value })} /></label>
-      {imported
+      {nights && <p className="muted full" style={{ margin: 0 }}>Booking.com only tells us which nights are taken. Put in this guest&apos;s own dates. Any nights left over stay as a separate booking, for the next guest.</p>}
+      {imported && !nights
         ? <p className="muted full" style={{ margin: 0 }}>{niceDate(stay.checkin)} → {niceDate(stay.checkout)}. The dates come from {stay.from}.</p>
         : <>
             <label className="f">Check-in<input type="date" required value={f.checkin} onChange={(e) => set({ checkin: e.target.value })} /></label>

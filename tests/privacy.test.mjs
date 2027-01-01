@@ -212,6 +212,61 @@ test("calendar imports", { skip: !TEST_SECRET && "no local Supabase" }, async (t
     assert.equal((await rows()).filter((r) => r.uid === "y").length, 0);
   });
 
+  await t.test("Booking.com's block loses a night a day: still one stay, and the host can put the real dates in", async () => {
+    const p2 = payload.properties[1].id;
+    const go = async (...evs) => assert.ifError((await db.rpc("sync_apply", { token, prop: p2, plat: "booking", events: evs.map(([u, a, b]) => ev(u, a, b, { maybe: true })), problem: "" })).error);
+    const list = async () => (await db.from("bookings").select("*, cleans(*)").eq("property_id", p2).order("checkin")).data.map((r) => ({ ...r, clean: [r.cleans].flat()[0] }));
+    const show = async () => (await list()).filter((r) => !r.cancelled_at).map((r) => [r.guest_name, r.checkin, r.checkout]);
+    const later = () => admin.from("bookings").update({ gone_at: new Date(Date.now() - 36e5).toISOString() }).eq("property_id", p2).not("gone_at", "is", null);
+    const dates = async (who, a, b, as = db) => (await as.rpc("set_stay_dates", { stay: who, new_in: day(a), new_out: day(b) })).data;
+    await go(["b1", -3, 8], ["far", 40, 43]);
+    await go(["b2", -2, 8], ["far", 40, 43]);
+    await go(["b3", 0, 8], ["far", 40, 43]);
+    await go(["b4", 1, 8], ["far", 40, 43]);
+    assert.deepEqual(await show(), [["", day(-3), day(8)], ["", day(40), day(43)]]);
+
+    // It was really two guests, and the cleaner was booked for the last day.
+    const [one] = await list();
+    await db.from("cleans").update({ cleaner_id: payload.cleaners[0].id }).eq("booking_id", one.id);
+    const other = createClient(process.env.TEST_URL, process.env.TEST_KEY, { auth: { persistSession: false } });
+    assert.equal(await dates(one.id, -3, 2, other) ?? "none", "none", "not signed in");
+    assert.equal(await dates(one.id, -3, 9), "open");
+    assert.equal(await dates(one.id, 2, 2), "dates");
+    assert.equal(await dates(one.id, -3, 2), "");
+    await db.from("bookings").update({ guest_name: "First" }).eq("id", one.id);
+    assert.deepEqual(await show(), [["First", day(-3), day(2)], ["", day(2), day(8)], ["", day(40), day(43)]]);
+    const two = (await list())[1];
+    assert.equal(two.clean.cleaner_id, payload.cleaners[0].id);
+    assert.ok(two.acked_at, "not news");
+    await go(["b5", 1, 8], ["far", 40, 43]);
+    assert.equal((await show()).length, 3, "the next check leaves the host's dates alone");
+
+    // Changed their mind: the empty part is taken back. A named guest's nights aren't.
+    assert.equal(await dates(one.id, -3, 4), "");
+    await db.from("bookings").update({ guest_name: "Second" }).eq("id", (await list())[1].id);
+    assert.equal(await dates(one.id, -3, 5), "clash");
+
+    // Someone books the nights straight after: only those are new.
+    await go(["b5", 1, 11], ["far", 40, 43]);
+    assert.deepEqual(await show(), [["First", day(-3), day(4)], ["Second", day(4), day(8)], ["", day(8), day(11)], ["", day(40), day(43)]]);
+    assert.equal((await list())[2].acked_at, null);
+
+    // Nights open up again: believed on the second check.
+    await go(["b5", 1, 7], ["far", 40, 43]);
+    await go(["b5", 1, 7], ["far", 40, 43]);
+    assert.equal((await show()).length, 4);
+    await later();
+    await go(["b5", 1, 7]);
+    assert.deepEqual(await show(), [["First", day(-3), day(4)], ["Second", day(4), day(7)], ["", day(40), day(43)]]);
+    await later();
+    await go(["b5", 1, 7]);
+    assert.equal((await show()).length, 2);
+    await go(["b5", 1, 7], ["far2", 40, 43]);
+    assert.equal((await list()).filter((r) => r.checkin === day(40)).length, 1, "back again is the same booking");
+    await later(); await go(); await later(); await go();
+    assert.deepEqual((await show()).map((x) => x[0]), ["First"], "whoever is staying now is never cancelled");
+  });
+
   await t.test("a stay typed in by hand is linked, not doubled", async () => {
     const made = await db.from("bookings").insert({ workspace_id: ws, property_id: prop, guest_name: "Tom", checkin: day(50), checkout: day(52) }).select().single();
     await sync("stayz", [ev("s", 50, 52, { name: "Thomas B" })]);

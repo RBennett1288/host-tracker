@@ -69,6 +69,8 @@ downloads each calendar and hands the stays to `sync_apply` in the database, whi
 matches them to existing bookings. The "Check now" button takes the same path.
 If the app's address changes, schedule the timer again with the new one.
 
+Booking.com lists taken nights, not guests: each night drops off the front as it passes, and back-to-back guests come as one block. So `sync_apply` only adds nights it doesn't already have, and `set_stay_dates` lets a host put a guest's real dates in, leaving the other nights as an entry of their own.
+
 ## Guest names from Gmail
 
 Airbnb's calendar has no guest names, so `/gmail` connects the host's Gmail through a Google Apps Script we publish once (`google/README.md`, address in `GMAIL_CONNECT_URL`). Hosts who'd rather can paste a private copy into their own Google account.

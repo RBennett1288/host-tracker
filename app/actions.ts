@@ -92,7 +92,20 @@ export async function saveBooking(f: BookingForm): Promise<Result> {
     if (!old.data) return { error: FAILED };
     source = old.data.source;
   }
-  // Imported stays get their dates from the calendar, so only the extras can change.
+  // Imported stays get their dates from the calendar, so only the extras can change. Booking.com
+  // is the exception: it shares taken nights, not guests, so the host may know better.
+  if (source === "booking" && isDate(f.checkin) && isDate(f.checkout)) {
+    await tellCleaners(supabase, ws);
+    const set = await supabase.rpc("set_stay_dates", { stay: f.id, new_in: f.checkin, new_out: f.checkout });
+    if (set.error) return finish("saveBooking", set);
+    const wrong: Record<string, string> = {
+      gone: "That booking has changed since you opened it. Close it and try again.",
+      dates: "Check-out needs to be after check-in.",
+      clash: "Another booking already has some of those nights.",
+      open: "Booking.com doesn't show all of those nights as taken. If the guest has changed their stay, it can take an hour or two to come through.",
+    };
+    if (set.data) return { error: wrong[set.data as string] ?? FAILED };
+  }
   if (source !== "manual") {
     return finish("saveBooking", await supabase.from("bookings").update(details).eq("id", f.id!).select("id"));
   }
