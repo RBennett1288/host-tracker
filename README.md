@@ -127,6 +127,10 @@ answers 503, never an empty calendar, because that would open up taken dates.
 - **Reports** (`/reports`, `lib/reports.ts`): counted by the nights guests stay, not the day money arrives.
 - **Notifications** (`/notifications`, `0016_push.sql`, `lib/push.ts`, `public/sw.js`): the database queues them, the app sends them. To switch them on, set `PUSH_KEY` in Vercel to 32 random bytes (base64url), then store the fingerprint of the queue password, which is `sha256(sha256("host-tracker push queue:" + PUSH_KEY))` in lower-case hex, both steps over the hex text: `insert into private.push_secret (fingerprint) values ('…');`. Without the key nothing is sent. Changing the key means everyone turns notifications on again.
 
+## Door codes
+
+`0026_door_codes.sql`, `lib/door.ts`: each home has one code for everyone (`door_codes`, with a reminder to change it) or a new one for every stay (`bookings.door_code`, made by a trigger). The app can't reach a lock, so Today reminds the host to set it. Cleaners see the code on the day only. The guest guide is one link for every guest, so a stay's own code never goes on it.
+
 ## Past bookings from a file
 
 `/bookings/import` reads a CSV, `.xlsx`, `.xls` or HTML-table export in the browser (`lib/sheet.ts`; the file itself isn't uploaded), finds the columns by their headings (`lib/pastStays.ts`, with a picker when that fails), and shows what will be added. The server compares again before saving, so the same file twice adds nothing. Only finished stays are added; ones already here only get blank details filled in. Stays from one upload share `bookings.imported_at` (`0017_past_bookings.sql`), which is what Undo removes.

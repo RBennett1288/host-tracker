@@ -9,7 +9,7 @@ import { sampleDraft, toPayload } from "../lib/setup.ts";
 
 const { TEST_URL, TEST_KEY, TEST_SECRET } = process.env;
 const TABLES = ["workspaces", "properties", "property_private", "property_bins", "cleaners", "cleaner_properties",
-  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links", "upkeep_tasks", "upkeep_log", "extra_jobs", "money_items", "mortgage_payments", "guest_guides", "guide_sections", "clean_guides", "clean_rooms"];
+  "bookings", "cleans", "feeds", "laundry", "list_items", "access_codes", "stock_items", "checklist_items", "calendar_links", "upkeep_tasks", "upkeep_log", "extra_jobs", "money_items", "mortgage_payments", "guest_guides", "guide_sections", "door_codes", "clean_guides", "clean_rooms"];
 const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 const opts = { auth: { persistSession: false } };
 
@@ -38,6 +38,7 @@ test("hosts are isolated from each other", { skip: !TEST_SECRET && "no local Sup
       ["list_items", { kind: "buy", body: "Bin liners" }],
       ["access_codes", { label: "Lockbox", code: "1234" }],
       ["stock_items", { name: "Soap" }],
+      ["door_codes", { code: "5937" }],
       ["upkeep_tasks", { title: "Pest spray", every_months: 6, due_on: day(30) }],
       ["extra_jobs", { title: "Blind", logged_on: day(0) }],
       ["money_items", { kind: "cost", what: "Chlorine", category: "Repairs", amount: 45, on_date: day(0) }],

@@ -20,7 +20,7 @@ export default function Page() {
 
       <h2>What we collect</h2>
       <h3>Hosts</h3>
-      <p>Name, email address, country and time zone. Home details, photos and entry instructions. Wi-Fi details. Bookings, income, costs, receipts, and mortgage or rent payments. This comes from the host, and from any booking calendars or emails they connect.</p>
+      <p>Name, email address, country and time zone. Home details, photos, entry instructions and door codes. Wi-Fi details. Bookings, income, costs, receipts, and mortgage or rent payments. This comes from the host, and from any booking calendars or emails they connect.</p>
       <h3>Managers</h3>
       <p>Name and email address, from the host who invites them.</p>
       <h3>Cleaners</h3>

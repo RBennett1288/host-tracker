@@ -2,6 +2,7 @@ import Link from "next/link";
 import { addDays, daysBetween, longDate, longMonth, niceDate, fromMinutes, toMinutes } from "@/lib/dates";
 import { BINS, nextBinNight } from "@/lib/bins";
 import { loadBoard, type Home } from "@/lib/board";
+import { changeDue, codeToSet } from "@/lib/door";
 import { SHOW_MESSAGES } from "@/lib/features";
 import { loadMessages } from "@/lib/outbox";
 import { claimDays, dueText, schedule } from "@/lib/upkeep";
@@ -46,7 +47,10 @@ export default async function Page() {
     }
     const bin = nextBinNight(rowToProperty(board.properties.find((p) => p.id === home.id)!).bins, today);
     if (bin && bin.night < end) items.push({ key: "b" + home.id, date: bin.night, at: -1, title: `Bins out${place(home.id)}: ${bin.bins.map((k) => BINS[k].label.split(" ")[0].toLowerCase()).join(" and ")}`, sub: `Collected ${niceDate(bin.collection)}`, href: `/settings/home/${home.id}?tab=bins` });
+    const due = changeDue(home.door);
+    if (due && due < end) items.push({ key: "k" + home.id, date: due < today ? today : due, at: -1, title: `Change the door code${place(home.id)}`, sub: `Last changed ${niceDate(home.door!.changedOn)}`, href: `/house?home=${home.id}#door` });
     for (const s of live) {
+      if (s.checkin < end && codeToSet(home.door, s, today)) items.push({ key: "k" + s.id, date: s.checkin < today ? today : s.checkin, at: -1, title: `Set the door code to ${s.doorCode}${place(home.id)}`, sub: `For ${s.name}, ${niceDate(s.checkin)}`, href: `/bookings?home=${home.id}&open=${s.id}` });
       if (s.checkin >= today && s.checkin < end) {
         items.push({ key: "i" + s.id, date: s.checkin, at: toMinutes(home.times.checkin), title: `${s.name} arrives at ${home.name}`, sub: `${plural(s.nights, "night")}${s.guests ? `, ${plural(s.guests, "guest")}` : ""}${s.dog ? ", bringing a dog" : ""}`, href: `/bookings?home=${home.id}&open=${s.id}`, stay: s });
       }

@@ -32,6 +32,7 @@ const FILLS: { key: string; value: (f: Facts) => string; info?: true; guide?: tr
   { key: "your name", value: ({ host }) => host.trim() },
   { key: "address", value: ({ place }) => place.info.address, info: true },
   { key: "getting in", value: ({ place }) => place.info.getting_in, info: true },
+  { key: "door code", value: ({ stay }) => stay.doorCode },
   { key: "wifi name", value: ({ place }) => place.info.wifi_name, info: true },
   { key: "wifi password", value: ({ place }) => place.info.wifi_password, info: true },
   { key: "parking", value: ({ place }) => place.info.parking, info: true },

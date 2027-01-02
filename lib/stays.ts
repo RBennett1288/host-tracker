@@ -22,6 +22,8 @@ export type BookingRow = {
   cancelled_at: string | null;
   kept?: number | null;
   hidden: boolean;
+  door_code?: string;
+  door_set_at?: string | null;
   cleans: One<{ id: string; host_cleans: boolean; cleaner_id: string | null; done_at: string | null; confirmed_at?: string | null; report_off?: boolean; clean_availability?: { cleaner_id: string; free: boolean }[]; closeouts?: One<{ cleaner_name: string; damage: boolean; guest_condition: string; guest_ticks: string[]; guest_note: string }> }>;
   guest_reviews?: One<{ guest_condition: string; guest_ticks: string[]; communication: string; body: string; done_at: string | null }>;
 };
@@ -50,6 +52,8 @@ export type Stay = {
   cancelledOn: string; // the day, or ""
   kept: number | null; // what the host keeps from a cancelled stay, once they've said
   hidden: boolean;
+  doorCode: string; // what this guest uses to get in, or ""
+  doorSet: boolean; // their own code is on the lock
   hostCleans: boolean;
   mail: "" | "sent" | "failed" | "soon" | "waiting"; // has the cleaner been emailed about this clean?
   confirmed: "" | "yes" | "waiting"; // has the cleaner said they'll be there?
@@ -94,6 +98,8 @@ export function rowToStay(r: BookingRow, hostLabel = "You", zone = "Australia/Sy
     cancelledOn: r.cancelled_at ? dateOf(r.cancelled_at, zone) : "",
     kept: r.kept == null ? null : Number(r.kept),
     hidden: r.hidden,
+    doorCode: r.door_code ?? "",
+    doorSet: !!r.door_set_at,
     hostCleans: !!clean?.host_cleans,
     hostLabel,
     mail: "",

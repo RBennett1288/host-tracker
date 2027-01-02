@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ h
   // What each part will say, or "" when there's nothing saved for it yet.
   const says: Record<Part, string> = {
     arrive: `In from ${formatTime(row.checkin_time)}, out by ${formatTime(row.checkout_time)}${i.address ? `, ${i.address}` : ". No address yet"}`,
-    entry: i.getting_in, parking: i.parking, know: i.good_to_know,
+    entry: [i.getting_in, home.door && (home.door.everyStay ? "Your host will send you your door code." : home.door.code && `Door code: ${home.door.code}`)].filter(Boolean).join("\n"), parking: i.parking, know: i.good_to_know,
     wifi: i.wifi_name && `${i.wifi_name}${i.wifi_password ? `, password ${i.wifi_password}` : ", no password yet"}`,
     bins: bins && (bins.weekly.length || bins.alternating.length) ? `Collected on ${DAYS[bins.collection_day]}s` : "",
     pets: row.pets_allowed ? "Dogs are welcome" : "No dogs or other pets",

@@ -10,6 +10,7 @@ import { useSave } from "@/app/useSave";
 import type { Home, Person } from "@/lib/board";
 import { addDays, dayOfMonth, daysBetween, monthName, monthSpan, niceDate, stamp, toMinutes, weekday, weekdayLetter, whenText } from "@/lib/dates";
 import { cleanWindow, FEED_LABEL, liveStays, nextAfter, noCleaner, plural, stayingNow, whoText, type Stay } from "@/lib/stays";
+import DoorCode from "./DoorCode";
 import { CancelForm, Kept, PutBack } from "./Cancel";
 
 const DAYS = 28, W = 46;
@@ -206,6 +207,7 @@ function StayCard({ stay, next, home, cleaners, today, past, said }: {
           <WhoPick stay={stay} team={home.team} cleaners={cleaners} />
         </div>
       )}
+      {!past && !stay.cancelled && <DoorCode stay={stay} home={home} />}
       {!past && stay.source === "booking" && !stay.typedName && !stay.cancelled && (
         <p className="muted" style={{ fontSize: 14 }}>Booking.com only tells us which nights are taken, so guests back to back, or dates you closed, can look like one long stay. <button type="button" className="ap-link" onClick={() => setEditing(true)}>Fix the dates</button></p>
       )}

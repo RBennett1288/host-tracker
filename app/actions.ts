@@ -591,6 +591,36 @@ export async function addCode(propertyId: string, label: string, code: string, n
   return finish("addCode", await supabase.from("access_codes").insert({ workspace_id: ws, property_id: propertyId, label: text(label, 80), code: text(code, 40), note: text(note, 300) }).select("id"));
 }
 
+export type DoorForm = { everyStay: boolean; code: string; remindMonths: number; digits: number; cleanerChanges: boolean };
+const goodCode = (code: string) => /^[0-9A-Za-z#*-]*$/.test(code);
+
+/** One code for everyone, or a new one for every stay. */
+export async function saveDoor(propertyId: string, f: DoorForm): Promise<Result> {
+  const { supabase, ws } = await mine();
+  const code = text(f.code, 20).replace(/\s/g, "");
+  if (!isId(propertyId) || ![0, 3, 6, 12].includes(f.remindMonths) || ![4, 5, 6].includes(f.digits)) return { error: FAILED };
+  if (!goodCode(code)) return { error: "Use only numbers and letters in the code." };
+  if (!f.everyStay && !code) return { error: "Type the code first." };
+  return finish("saveDoor", await supabase.from("door_codes").upsert({
+    property_id: propertyId, workspace_id: ws, every_stay: f.everyStay === true, code, remind_months: f.remindMonths, digits: f.digits, cleaner_changes: f.cleanerChanges === true,
+  }).select("property_id"));
+}
+
+/** A different code for one stay. It isn't on the lock until the host says so. */
+export async function setStayCode(bookingId: string, typed: string): Promise<Result> {
+  const { supabase } = await mine();
+  const code = text(typed, 20).replace(/\s/g, "");
+  if (!isId(bookingId)) return { error: FAILED };
+  if (!code || !goodCode(code)) return { error: "Use only numbers and letters in the code." };
+  return finish("setStayCode", await supabase.from("bookings").update({ door_code: code, door_set_at: null }).eq("id", bookingId).select("id"));
+}
+
+export async function codeOnLock(bookingId: string, on: boolean): Promise<Result> {
+  const { supabase } = await mine();
+  if (!isId(bookingId)) return { error: FAILED };
+  return finish("codeOnLock", await supabase.from("bookings").update({ door_set_at: on ? new Date().toISOString() : null }).eq("id", bookingId).select("id"));
+}
+
 export async function addStock(propertyId: string, name: string, unit: string, low: string, have: string): Promise<Result> {
   const { supabase, ws } = await mine();
   const lowAt = number(low, 999, true), now = number(have, 999, true);

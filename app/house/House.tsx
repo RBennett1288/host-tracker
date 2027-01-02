@@ -8,6 +8,7 @@ import { useSave } from "@/app/useSave";
 import type { Home, StockItem } from "@/lib/board";
 import { dateOf, niceDate } from "@/lib/dates";
 import { plural } from "@/lib/stays";
+import DoorCard from "./DoorCard";
 
 export type ListItem = { id: string; kind: "reminder" | "buy" | "wish"; body: string; done_at: string | null; created_at: string };
 export type Code = { id: string; label: string; code: string; note: string };
@@ -74,8 +75,9 @@ export default function House({ home, lists, codes }: { home: Home; lists: ListI
       </section>
       </div>
       <div>
-      <section>
+      <section id="door">
         <h2>Keys and codes</h2>
+        <DoorCard home={home} />
         <div className="card">
           <div className="rows">
             {home.entry && <div className="row"><span><strong>Getting in</strong><br /><span className="muted" style={{ whiteSpace: "pre-wrap" }}>{home.entry}</span></span></div>}
